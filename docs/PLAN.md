@@ -16,7 +16,7 @@ No code, assets, names or layouts were reused. The supplied reference image was 
 | Folder | Job |
 |---|---|
 | `src/sim` | The game itself at a fixed 120 Hz. No rendering or DOM, so tests run the real thing |
-| `src/world` | Procedural building kit, and the three levels that use it |
+| `src/world` | Procedural building kit, the levels that use it, and the list of courses (`catalog.ts`) |
 | `src/render` | Sky, materials, athlete, line, camera, particles |
 | `src/input`, `src/ui`, `src/audio`, `src/save` | One concern each |
 | `src/game.ts` | Wires them together; interpolates between simulation steps |
@@ -36,3 +36,23 @@ The athlete is a swept capsule and not a Rapier body, because the solver's frict
 ## Release
 
 Launch strength comes from tension stored during the swing. Exit angle scales it, and the direction bends slightly toward where you look. Letting go early or on the way down gives little; letting go loaded and rising gives the full slingshot.
+
+## Slingshot, line jump, wall run
+
+Each new move spends something the game already had, so there is no new meter or button.
+
+- **Slingshot:** a line held on the ground braces you. Backing away draws it; letting go throws you at the socket. Heels dig in at an edge, so drawing never walks you off. The pull follows intent, so a wall at your back does not cheat you.
+- **Line jump:** jumping on a loaded swing turns the pull into height instead of distance.
+- **Wall run:** only walls marked with glowing lines. Gravity is mostly off for about a second, then returns.
+
+## Moving sockets
+
+Levels never change once built. Positions of sliding, turning and brittle sockets live in `Sockets`, one copy per attempt, and depend only on the steps taken. Restarts and tests are therefore exact. A line on a moving socket is solved in the socket's own frame, which is why a wheel throws you.
+
+## Daily Line
+
+The date seeds four pieces from seven kinds, joined by safe decks. Medals follow the pieces chosen. The scripted player flew all 364 days tried from the first date in the sweep, and the test suite repeats a sample.
+
+## Shared runs
+
+Position is kept 15 times a second to 1/16 m, stored as changes in speed, compressed, and placed after the `#` of the link, which browsers do not send to the host. About 1,000 characters for 30 seconds. Codes come from strangers, so sizes and ranges are checked before anything is used. A code is a claim, not proof: nothing stops somebody writing a false one.

@@ -9,10 +9,26 @@ npm install
 npm run dev            # play at the printed address
 npm run build          # static site in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
-npm test               # physics, every course route, the tutorial, control mashing
+npm test               # physics, every course, a year's sample of daily lines, control mashing
 ```
 
-**Modes.** *First Line* teaches each move in a short room. *Coral Meridian* is the timed course: three sections, several lines through it, medals at 38 / 52 / 78 s, and your best run as a ghost. *The Yard* is untimed practice.
+**First Line** teaches the basics in short rooms. **The Yard** is untimed practice with every kind of socket.
+
+**Courses**, each with medals, your best run as a ghost, and sections you can practise on their own:
+
+| | | Gold / silver / bronze |
+|---|---|---|
+| Coral Meridian | Arches, spindles and one enormous catch, with several lines through it | 38 / 52 / 78 s |
+| Sunspire | Up and around one tower: slingshots, a lift, wall runs | 36 / 52 / 85 s |
+| Meridian Reversed | The first course flown home, with its own checkpoints | 35 / 49 / 78 s |
+| Stormreach | Crosswinds, turning wheels, sockets that will not hold | 36 / 52 / 85 s |
+
+**Daily Line** is a short course built from the date (UTC), so everyone gets the same one.
+
+**Race a friend.** *Share this run* on the results screen copies a link that contains the whole run. Opening it puts your ghost in their sky. There are no accounts and no server.
+
+![Stormreach](docs/screens/stormreach.jpg)
+![Running a wall on Sunspire](docs/screens/sunspire-wall-run.jpg)
 
 | | Keyboard and mouse | Touch (landscape is best) |
 |---|---|---|
@@ -22,6 +38,9 @@ npm test               # physics, every course route, the tutorial, control mash
 | Reel in / dive in the air | Shift | Slide up on Line / Dive |
 | Pay out / air-brake | Right mouse or Q | Slide down on Line / Brake |
 | Jump | Space | Jump |
+| Slingshot, standing on a deck | Hold left mouse, back away with S, release | Hold Line, stick back, release |
+| Line jump, on a loaded swing | Space | Jump |
+| Wall run, on walls with glowing lines | Jump at the wall and keep moving; Space kicks off | The same, with Jump |
 | Back to checkpoint | R | Reset |
 | Restart, pause | T, Esc | Pause menu |
 

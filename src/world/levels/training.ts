@@ -88,6 +88,14 @@ export function buildYard(): BuiltLevel {
   k.anchor('top', P(0, 46, 40)); k.column(P(0, 0, 52), 52, 2.4, C.coral, { cap: true }); k.beam(P(0, 49.4, 54), P(0, 49.4, 37), 1.3, 1.6, C.cream); k.beam(P(0, 47.6, 40), P(0, 49, 40), 0.6, 0.6, C.ink, { collide: false, up: new Vector3(1, 0, 0) });
   k.sail(P(0, -5, 0), 34, 3.7, 5.7, 20);
   k.island(P(120, -14, 30), 18, 41, { trees: 9, fall: 0.2 }); k.island(P(-122, -10, -20), 18, 42, { trees: 9, fall: 3 }); k.island(P(10, -16, 128), 16, 43, { trees: 8, fall: 1.5 });
+  // Behind the main deck: the pieces that move, break, or can be run on.
+  k.zone('y3');
+  k.runWall([P(24, 1, -14), P(32, 1, -36), P(30, 1, -60), P(18, 1, -80)], 17, C.coral, 22);
+  k.deck(P(0, -7, -96), 11, { hue: 'coral' }); k.wind(P(-2, -6.4, -88), P(-6, 22, -66), 5, 25, 80);
+  k.carousel('yw', P(0, 26, -140), 11, 3, 1.1, C.teal); k.arch(P(0, 42, -140), 26, F, { w: 5, h: 4, hue: C.teal }); k.beam(P(0, 40.5, -140), P(0, 29, -140), 1.4, 1.4, C.ink);
+  k.slider('ys', P(-24, 18, -106), P(-70, 32, -92), 21); k.column(P(-14, 0, -118), 27, 1.8, C.orange, { cap: true }); k.beam(P(-14, 24, -118), P(-20.5, 20.4, -107), 1, 1.3, C.cream); k.column(P(-80, 0, -78), 40, 1.8, C.teal, { cap: true }); k.beam(P(-80, 37, -78), P(-73, 34.4, -91), 1, 1.3, C.cream);
+  for (const [i, x, f] of [[0, 46, -112], [1, 74, -84]] as const) { k.fragile(`yf${i}`, P(x, 20, f)); k.column(P(x + 12, 0, f - 8), 28, 1.7, C.coral, { cap: true }); k.beam(P(x + 12, 25, f - 8), P(x, 22.4, f), 1, 1.2, C.cream); }
+  k.deck(P(0, -8, -184), 9, { hue: 'teal' }); k.wind(P(0, -7.4, -178), P(0, 26, -162), 5, 25, 80);
   k.zone('far'); k.citadel(P(-190, 0, 260), 1.8, 44); k.citadel(P(210, 5, 300), 2, 45); k.citadel(P(20, 0, -330), 1.7, 46);
   spires(k, 71, -320, 420);
   const sim = k.finishLevel('yard', 'The Yard', false); sim.loop = true;

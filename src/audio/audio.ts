@@ -42,6 +42,11 @@ export class Audio {
   attach() { this.hiss(0.09, 0.4, 5200, 1500, { q: 2 }); this.tone(1250, 0.12, 0.16, { type: 'triangle', to: 420, at: 0.05 }); this.tone(150, 0.16, 0.5, { to: 75, at: 0.06 }); this.tone(2100, 0.35, 0.05, { at: 0.06, wet: 0.6 }); }
   whiff() { this.hiss(0.16, 0.14, 1800, 500); }
   release(q: number) { this.hiss(0.12 + q * 0.2, 0.22 + q * 0.3, 900, 5200, { q: 0.9, wet: 0.3 }); this.tone(190 + q * 90, 0.2, 0.32, { type: 'triangle', to: 620 + q * 700 }); if (q > 0.6) { this.tone(880, 0.5, 0.09, { at: 0.04, wet: 0.8 }); this.tone(1318, 0.6, 0.07, { at: 0.09, wet: 0.8 }); } }
+  plant() { this.tone(120, 0.3, 0.16, { type: 'triangle', to: 90 }); this.hiss(0.2, 0.16, 700, 300, { type: 'lowpass' }); }
+  sling(q: number) { this.release(0.5 + q * 0.5); this.tone(70, 0.4, 0.5 * q + 0.1, { to: 190 }); }
+  lineJump(q: number) { this.hiss(0.16, 0.2 + q * 0.2, 1200, 4800); this.tone(260, 0.26, 0.22, { type: 'triangle', to: 700 + q * 500 }); }
+  wall() { this.hiss(0.16, 0.16, 1500, 600, { q: 0.8 }); this.tone(170, 0.12, 0.14, { to: 230 }); }
+  snap() { this.hiss(0.1, 0.4, 6000, 900, { q: 2 }); this.tone(980, 0.14, 0.16, { type: 'triangle', to: 260 }); this.tone(1470, 0.3, 0.08, { at: 0.03, to: 700, wet: 0.5 }); }
   jump() { this.hiss(0.12, 0.12, 700, 1500); this.tone(210, 0.12, 0.12, { to: 330 }); }
   land(i: number, clean: boolean) { const v = clamp(i / 28, 0.12, 1); this.tone(clean ? 120 : 82, 0.2, 0.5 * v, { to: 42 }); this.hiss(0.18, 0.35 * v, 1300, 260, { type: 'lowpass' }); }
   bonk() { this.tone(96, 0.24, 0.5, { to: 44, type: 'triangle' }); this.hiss(0.12, 0.3, 900, 250); }

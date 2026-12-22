@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { basis, type Kit, type Mesh as KitMesh } from '../world/kit';
 import type { LevelSim } from '../world/types';
+import { gustAt } from '../sim/player';
+import type { Sockets } from '../sim/sockets';
 import type { Materials } from './materials';
 import { rng } from '../core/math';
 
@@ -16,9 +18,13 @@ export class LevelView {
   group = new THREE.Group();
   private gates: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; hit: number }[] = [];
   private geos: THREE.BufferGeometry[] = [];
+  private movers: { g: THREE.Group; socket?: number; spin?: { c: THREE.Vector3; w: number; phase: number } }[] = [];
+  private puff = { value: new Float32Array(32) };
 
   constructor(private sim: LevelSim, kit: Kit, private mats: Materials) {
     for (const [name, c] of kit.chunks) {
+      const mv = kit.movers.get(name), into = mv ? new THREE.Group() : this.group;
+      if (mv) { this.group.add(into); this.movers.push({ g: into, ...mv }); if (mv.spin) into.position.copy(mv.spin.c); }
       for (const l of ['solid', 'glow', 'leaf', 'water'] as const) {
         if (!c[l].pos.length) continue;
         const g = toGeo(c[l]); this.geos.push(g);
@@ -26,7 +32,7 @@ export class LevelView {
         const far = name.startsWith('far');
         m.castShadow = !far && (l === 'solid' || l === 'leaf'); m.receiveShadow = !far && l === 'solid';
         if (l === 'water') m.renderOrder = 3;
-        this.group.add(m);
+        into.add(m);
       }
     }
     this.buildGates(); this.buildStreams(); this.buildPennants(kit); this.buildMist(kit);
@@ -58,20 +64,20 @@ export class LevelView {
     const per = 46, base = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), r = rng(8);
     g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
     const o: number[] = [], d: number[] = [], s: number[] = [];
-    for (const w of this.sim.winds) {
+    this.sim.winds.forEach((w, wi) => {
       const ax = w.b.clone().sub(w.a), len = ax.length(), [x, y] = basis(ax.normalize());
       for (let i = 0; i < per; i++) {
         const a = r() * 6.28, q = Math.sqrt(r()) * w.radius, p = w.a.clone().addScaledVector(x, Math.cos(a) * q).addScaledVector(y, Math.sin(a) * q);
-        o.push(p.x, p.y, p.z); d.push(ax.x * len, ax.y * len, ax.z * len); s.push(r(), w.speed / len);
+        o.push(p.x, p.y, p.z); d.push(ax.x * len, ax.y * len, ax.z * len); s.push(r(), w.speed / len, w.gust && wi < 32 ? wi : -1);
       }
-    }
-    g.setAttribute('o', new THREE.InstancedBufferAttribute(new Float32Array(o), 3)); g.setAttribute('d', new THREE.InstancedBufferAttribute(new Float32Array(d), 3)); g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(s), 2));
+    });
+    g.setAttribute('o', new THREE.InstancedBufferAttribute(new Float32Array(o), 3)); g.setAttribute('d', new THREE.InstancedBufferAttribute(new Float32Array(d), 3)); g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(s), 3));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: this.mats.time },
-      vertexShader: /* glsl */ `attribute vec3 o, d; attribute vec2 s; uniform float t; varying float a; varying vec2 u;
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: this.mats.time, puff: this.puff },
+      vertexShader: /* glsl */ `attribute vec3 o, d, s; uniform float t, puff[32]; varying float a; varying vec2 u;
         void main(){ u = uv; float k = fract(s.x * 13.7 + t * s.y * (.7 + s.x * .5)); vec3 n = normalize(d), p = o + d * k;
           vec3 side = normalize(cross(n, cameraPosition - p)); p += side * position.x * .13 + n * position.y * (3.5 + 4. * s.x);
-          a = sin(k * 3.1416); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+          a = sin(k * 3.1416) * (s.z < 0. ? 1. : .04 + 1.5 * puff[int(s.z + .5)]); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
       fragmentShader: 'varying float a; varying vec2 u; void main(){ float k = a * smoothstep(0.,.5,u.y) * smoothstep(1.,.8,u.y) * (1. - abs(u.x * 2. - 1.)); gl_FragColor = vec4(vec3(.75,.95,1.) * k * .75, k); }',
     }));
     m.frustumCulled = false; m.renderOrder = 6; this.group.add(m);
@@ -119,7 +125,15 @@ export class LevelView {
   resetGates() { this.gates.forEach((_, i) => this.rearmGate(i)); }
   rearmGate(i: number) { const g = this.gates[i]; g.hit = -1; g.mat.uniforms.k.value = 0; g.mesh.visible = true; g.mesh.scale.setScalar(this.sim.gates[i].radius); }
   hitGate(i: number, now: number) { this.gates[i].hit = now; }
-  update(now: number) {
+  update(now: number, sockets?: Sockets) {
+    if (sockets) {
+      this.sim.winds.forEach((w, i) => { if (w.gust && i < 32) this.puff.value[i] = gustAt(w.gust, sockets.time); });
+      for (const m of this.movers) {
+        if (m.spin) { m.g.rotation.y = -m.spin.w * sockets.time - m.spin.phase; continue; }
+        const s = sockets.list[m.socket!]; m.g.position.copy(s.a); if (s.orbit) m.g.rotation.y = -Math.atan2(s.a.z - s.orbit.c.z, s.a.x - s.orbit.c.x);
+        if (s.brittle) { const worn = 1 - s.fuse / s.brittle; m.g.visible = s.gone <= 0 || (s.gone < 0.6 && Math.sin(s.gone * 50) > 0); m.g.position.x += Math.sin(now * 70) * 0.09 * worn; m.g.scale.setScalar(1 + 0.1 * worn * Math.sin(now * 40)); }
+      }
+    }
     this.mats.time.value = now;
     this.gates.forEach((g, i) => {
       if (g.hit < 0) return;

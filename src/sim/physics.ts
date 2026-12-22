@@ -10,7 +10,7 @@ const IDENT = { x: 0, y: 0, z: 0, w: 1 };
 const SOLID = 0x0001, POST = 0x0002;
 const group = (member: number, filter: number) => ((member << 16) | filter) >>> 0;
 
-export interface Hit { t: number; normal: Vector3 }
+export interface Hit { t: number; normal: Vector3; wall: boolean }
 
 /**
  * Rapier owns the course geometry and answers every collision question.
@@ -24,13 +24,14 @@ export class PhysicsWorld {
   private ball = new RAPIER.Ball(0.35);
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
   private d = new Vector3();
+  private walls = new Set<number>();
 
   constructor(meshes: ColliderMesh[]) {
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     for (const m of meshes) {
       const desc = RAPIER.ColliderDesc.trimesh(m.vertices, m.indices);
       desc.setCollisionGroups(group(m.post ? POST : SOLID, 0xffff));
-      this.world.createCollider(desc);
+      const c = this.world.createCollider(desc); if (m.wall) this.walls.add(c.handle);
     }
     this.world.step(); // builds the query BVH
   }
@@ -51,7 +52,7 @@ export class PhysicsWorld {
     const n = new Vector3(h.normal1.x, h.normal1.y, h.normal1.z);
     if (n.dot(delta) > 0) n.negate();
     if (n.lengthSq() < 0.5) n.copy(delta).normalize().negate();
-    return { t: h.time_of_impact, normal: n };
+    return { t: h.time_of_impact, normal: n, wall: this.walls.has(h.collider.handle) };
   }
 
   /** Ray from a to b. Posts are skipped unless asked for: the tether handles those itself. */

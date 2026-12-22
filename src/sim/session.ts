@@ -22,6 +22,9 @@ export class Session {
   flow = 0;
   stats: RunStats = { gates: 0, clean: 0, topSpeed: 0, recoveries: 0, peakFlow: 0 };
   events: SimEvent[] = [];
+  /** Repeat one section: start at this checkpoint, stop the clock at the next. */
+  practice: number | null = null;
+  sectionDone = false;
   private flowSpot = new Vector3(1e9, 0, 0);
   private prev = new Vector3();
 
@@ -33,14 +36,15 @@ export class Session {
   }
 
   restart() {
-    this.time = 0; this.running = false; this.finished = false; this.checkpoint = 0; this.splits = [];
+    this.time = 0; this.running = false; this.finished = false; this.checkpoint = this.practice ?? 0; this.splits = []; this.sectionDone = false;
     this.gatesHit.fill(false); this.streak = 0; this.flow = 0;
     this.stats = { gates: 0, clean: 0, topSpeed: 0, recoveries: 0, peakFlow: 0 };
-    this.player.reset(this.level.checkpoints[0].spawn);
+    this.player.sockets.reset(); this.player.reset(this.level.checkpoints[this.checkpoint].spawn);
     this.prev.copy(this.player.pos);
   }
 
   recover() {
+    if (this.practice !== null) { this.restart(); this.events.push({ type: 'recover' }); return; }
     this.player.reset(this.level.checkpoints[this.checkpoint].spawn);
     this.prev.copy(this.player.pos);
     this.flow *= 0.35; this.streak = 0; this.stats.recoveries++;
@@ -49,7 +53,7 @@ export class Session {
 
   step(inp: StepInput) {
     const p = this.player;
-    if (!this.running && !this.finished && (inp.mx || inp.my || inp.jump || inp.tether)) this.running = true;
+    if (!this.running && !this.finished && !this.sectionDone && (inp.mx || inp.my || inp.jump || inp.tether)) this.running = true;
     this.prev.copy(p.pos);
     p.flow = this.flow;
     p.step(inp, DT);
@@ -59,6 +63,9 @@ export class Session {
     for (const e of p.events) {
       if (e.type === 'release' && e.quality > 0.3) { this.addFlow(0.2 * e.quality); if (e.quality > 0.6) this.stats.clean++; }
       if (e.type === 'land') { if (e.clean) this.addFlow(0.06); else this.flow *= 0.5; }
+      if (e.type === 'sling') this.addFlow(0.18 * e.quality);
+      if (e.type === 'linejump') this.addFlow(0.14 * e.quality);
+      if (e.type === 'wallrun') this.addFlow(0.08);
       if (e.type === 'bonk') this.flow *= 0.6;
       this.events.push(e);
     }
@@ -100,8 +107,11 @@ export class Session {
 
   private checkpoints() {
     const cps = this.level.checkpoints, i = this.checkpoint + 1;
-    if (this.finished || i >= cps.length) return;
+    if (this.finished || this.sectionDone || i >= cps.length) return;
     if (!this.crossed(cps[i].pos, cps[i].dir, cps[i].radius)) return;
+    if (this.practice !== null) {
+      this.sectionDone = true; this.running = false; this.events.push({ type: 'section', index: this.practice, time: this.time }); return;
+    }
     this.checkpoint = i; this.splits.push(this.time);
     if (this.level.finish && i === cps.length - 1) {
       this.finished = true; this.running = false;

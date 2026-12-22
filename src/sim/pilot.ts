@@ -25,7 +25,7 @@ export class Pilot {
     const m = this.moves[Math.min(this.i, this.moves.length - 1)], p = this.s.player, head = p.hand;
     const d = m.to.clone().sub(p.pos), yaw = Math.atan2(-d.x, -d.z), aim = m.to.clone().sub(head).normalize();
     if (m.hold && !p.tether.active) {
-      const c = this.s.level.anchors.filter((a) => a.id === m.hold || a.id.startsWith(m.hold + '.'))
+      const c = p.sockets.list.filter((a) => a.id === m.hold || a.id.startsWith(m.hold + '.'))
         .map((a) => anchorPoint(a, head, aim)).sort((a, b) => a.distanceTo(head) - b.distanceTo(head))[0];
       aim.copy(c).sub(head).normalize();
     }

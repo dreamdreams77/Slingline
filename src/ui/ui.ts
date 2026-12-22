@@ -4,19 +4,20 @@ import './style.css';
 import { formatTime } from '../core/math';
 import { save, type Settings } from '../save/save';
 import type { RunStats } from '../sim/session';
+import { COURSES, type Entry } from '../world/catalog';
+import { today } from '../world/levels/daily';
 
 export type Medal = 'gold' | 'silver' | 'bronze' | 'none';
-export type Action = 'course' | 'tutorial' | 'yard' | 'settings' | 'resume' | 'restart' | 'quit' | 'back';
-export interface ResultView { level: string; time: number; medal: Medal; prev: number | null; splits: number[]; prevSplits: number[] | null; names: string[]; stats: RunStats; medals?: { gold: number; silver: number; bronze: number }; totalGates: number }
+export interface ResultView { level: string; time: number; medal: Medal; prev: number | null; splits: number[]; prevSplits: number[] | null; names: string[]; stats: RunStats; medals?: { gold: number; silver: number; bronze: number }; totalGates: number; /** The time being chased, when racing a shared run. */ rival: number | null }
 
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const rich = (s: string) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const delta = (d: number) => `<span class="${d <= 0 ? 'ahead' : 'behind'}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</span>`;
-const KEYS = `<dl class="keys"><dt>WASD</dt><dd>Run, lean on the line, steer in the air</dd><dt>Space</dt><dd>Jump</dd><dt>Left mouse</dt><dd>Hold to catch and swing, release to launch</dd><dt>Shift</dt><dd>Reel in on the line, dive off it</dd><dt>Right mouse or Q</dt><dd>Pay out on the line, air-brake off it</dd><dt>R</dt><dd>Back to checkpoint. <b>T</b> restarts the run</dd></dl>`;
-const TOUCH_KEYS = `<dl class="keys"><dt>Left thumb</dt><dd>Run, lean on the line, steer in the air</dd><dt>Line</dt><dd>Hold to catch and swing, release to launch</dd><dt>Slide on Line</dt><dd>Up reels in, down pays out, sideways looks</dd><dt>Dive, Brake</dt><dd>In the air: trade height for speed, or slow down</dd><dt>Open sky</dt><dd>Drag to look around</dd></dl>`;
+const KEYS = `<dl class="keys"><dt>WASD</dt><dd>Run, lean on the line, steer in the air</dd><dt>Space</dt><dd>Jump</dd><dt>Left mouse</dt><dd>Hold to catch and swing, release to launch</dd><dt>Line + S</dt><dd>On the ground: back away to draw it, then let go</dd><dt>Line + Space</dt><dd>In a swing: spend the pull on height</dd><dt>Shift</dt><dd>Reel in on the line, dive off it</dd><dt>Right mouse or Q</dt><dd>Pay out on the line, air-brake off it</dd><dt>R</dt><dd>Back to checkpoint. <b>T</b> restarts the run</dd></dl>`;
+const TOUCH_KEYS = `<dl class="keys"><dt>Left thumb</dt><dd>Run, lean on the line, steer in the air</dd><dt>Line</dt><dd>Hold to catch and swing, release to launch</dd><dt>Line, stick back</dt><dd>On the ground: draw it, then let go</dd><dt>Line, then Jump</dt><dd>In a swing: spend the pull on height</dd><dt>Slide on Line</dt><dd>Up reels in, down pays out, sideways looks</dd><dt>Dive, Brake</dt><dd>In the air: trade height for speed, or slow down</dd><dt>Open sky</dt><dd>Drag to look around</dd></dl>`;
 
 export class Ui {
-  onAction: (a: Action) => void = () => {};
+  onAction: (a: string) => void = () => {};
   onSetting: () => void = () => {};
   pad: HTMLElement;
   private root = document.getElementById('ui')!;
@@ -36,25 +37,27 @@ export class Ui {
     this.sheet = h('<section class="screen sheet" hidden></section>');
     this.root.append(this.title, this.hud, this.pad, this.sheet);
     this.hud.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => (this.el[e.dataset.k!] = e));
-    this.root.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (a) this.onAction(a as Action); });
+    this.root.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (a) this.onAction(a); });
     addEventListener('keydown', (e) => {
       const scr = !this.sheet.hidden ? this.sheet : !this.title.hidden ? this.title : null; if (!scr) return;
       if (e.code === 'Escape' && scr === this.sheet) { const b = scr.querySelector<HTMLElement>('[data-esc]'); if (b) { e.stopImmediatePropagation(); b.click(); } return; }
       const d = /^(ArrowDown|KeyS)$/.test(e.code) ? 1 : /^(ArrowUp|KeyW)$/.test(e.code) ? -1 : 0;
-      if (d && !(document.activeElement instanceof HTMLInputElement) && !(document.activeElement instanceof HTMLSelectElement)) { const b = [...scr.querySelectorAll<HTMLElement>('button')], i = b.indexOf(document.activeElement as HTMLElement); b[(i + d + b.length) % b.length]?.focus(); e.preventDefault(); }
+      if (d && !(document.activeElement instanceof HTMLInputElement) && !(document.activeElement instanceof HTMLSelectElement)) { const b = [...scr.querySelectorAll<HTMLElement>('button, summary')].filter((x) => x.offsetParent && !(x as HTMLButtonElement).disabled), i = b.indexOf(document.activeElement as HTMLElement); b[(i + d + b.length) % b.length]?.focus(); e.preventDefault(); }
     }, true);
   }
 
   private set(k: string, v: string, f: (e: HTMLElement) => void) { if (this.last[k] !== v) { this.last[k] = v; f(this.el[k] as HTMLElement); } }
 
   // --- screens ---------------------------------------------------------------
-  showTitle(medals: { gold: number; silver: number; bronze: number }) {
-    const best = save.data.best.course, learned = save.data.learned;
-    const items: [Action, string, string][] = [
-      ['course', 'Coral Meridian', `<span class="pips"><i style="--c:var(--gold)">${medals.gold}s</i><i style="--c:var(--silver)">${medals.silver}s</i><i style="--c:var(--bronze)">${medals.bronze}s</i></span>${best ? ` &nbsp;Best ${formatTime(best.time)}` : ''}`],
-      ['tutorial', 'First Line', learned ? 'Learned. Fly it again any time' : 'Start here: six short rooms'], ['yard', 'The Yard', 'Untimed practice'], ['settings', 'Settings', 'Controls, camera, sound'],
+  showTitle() {
+    const d = save.data, learned = d.learned, done = COURSES.filter((c) => d.best[c.id]).length, day = d.best.daily?.day === today() ? d.best.daily : null;
+    const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const items: [string, string, string][] = [
+      ['courses', 'Courses', done ? `${this.dots()}${done} of ${COURSES.length} flown` : 'Four flights against the clock'],
+      ['fly:daily', 'Daily Line', `${date}. ${day ? `Best ${formatTime(day.time)}` : 'A new course for everyone, every day'}`],
+      ['fly:tutorial', 'First Line', learned ? 'Learned. Fly it again any time' : 'Start here: six short rooms'], ['fly:yard', 'The Yard', 'Untimed practice, every toy'], ['settings', 'Settings', 'Controls, camera, sound'],
     ];
-    if (!learned) [items[0], items[1]] = [items[1], items[0]];
+    if (!learned) items.unshift(...items.splice(2, 1));
     const nav = this.title.querySelector('.menu')!;
     nav.innerHTML = `<svg class="thread" aria-hidden="true"><path/></svg>` + items.map(([a, b, c]) => `<button data-go="${a}"><b>${b}</b><span>${c}</span></button>`).join('');
     const btn = [...nav.querySelectorAll('button')], path = nav.querySelector('path')!;
@@ -63,13 +66,42 @@ export class Ui {
     btn.forEach((b) => { b.addEventListener('pointerenter', () => pick(b)); b.addEventListener('focus', () => pick(b)); });
     this.show('title'); pick(btn[0]);
   }
+  /** One dot per course, in the colour of the medal you hold. */
+  private dots() { return `<span class="dots">${COURSES.map((c) => `<i style="--c:${this.medalColour(c)}"></i>`).join('')}</span>`; }
+  private medalColour(c: Entry) { const t = save.data.best[c.id]?.time, m = c.medals; return t === undefined ? 'transparent' : t <= m.gold ? 'var(--gold)' : t <= m.silver ? 'var(--silver)' : t <= m.bronze ? 'var(--bronze)' : 'rgba(246,236,215,.4)'; }
+
+  showCourses() {
+    const row = (c: Entry) => {
+      const b = save.data.best[c.id], m = c.medals, s = save.data.sections[c.id] ?? [];
+      return `<li><button class="go" data-go="fly:${c.id}"><i class="dot" style="--c:${this.medalColour(c)}"></i><b>${c.name}</b><span>${c.line}</span><span class="pips"><i style="--c:var(--gold)">${m.gold}s</i><i style="--c:var(--silver)">${m.silver}s</i><i style="--c:var(--bronze)">${m.bronze}s</i>${b ? `<em>Best ${formatTime(b.time)}</em>` : ''}</span></button>
+        <details><summary>Practise a section</summary><div class="chips">${c.sections.map((n, i) => `<button data-go="section:${c.id}:${i}">${n}${s[i] ? ` <small>${s[i]!.toFixed(2)}</small>` : ''}</button>`).join('')}</div></details></li>`;
+    };
+    this.sheet.innerHTML = `<div class="card list"><h2>Courses</h2><ul class="courses">${COURSES.map(row).join('')}</ul>
+      <div class="code"><label for="code">Race a friend</label><input id="code" type="text" placeholder="Paste their link or code" autocomplete="off" autocapitalize="off" spellcheck="false"><button data-go="code">Race</button><p role="status"></p></div>
+      <div class="acts"><button data-go="title" data-esc>Back</button></div></div>`;
+    this.sheet.querySelector('#code')!.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); this.onAction('code'); } });
+    this.sheet.scrollTop = 0; this.show('sheet'); this.sheet.querySelector<HTMLElement>('.go')!.focus({ preventScroll: true });
+  }
+  codeText() { return this.sheet.querySelector<HTMLInputElement>('#code')?.value ?? ''; }
+  codeError() { const p = this.sheet.querySelector('.code p'); if (p) p.textContent = 'That is not a run this version can read. Copy the whole link or code and try again.'; }
+  showChallenge(name: string, time: number) {
+    this.sheet.innerHTML = `<div class="card"><h2>Someone set a line</h2><p class="lead">${name.replace(/[<&]/g, '')} in <strong>${formatTime(time)}</strong>. Their ghost flies it with you.</p><div class="acts"><button class="main" data-go="race">Race it</button><button data-go="quit" data-esc>Menu</button></div></div>`;
+    this.show('sheet'); this.sheet.querySelector<HTMLElement>('.main')!.focus();
+  }
+  private shareButton() { return this.sheet.querySelector<HTMLButtonElement>('[data-go=share]'); }
+  shareReady() { const b = this.shareButton(); if (b) b.disabled = false; }
+  shared(link: boolean) { const b = this.shareButton(); if (b) b.textContent = link ? 'Link copied' : 'Code copied'; }
+  /** Clipboard refused: show the text, already selected. */
+  shareManual(text: string) { const b = this.shareButton(); if (!b) return; const t = document.createElement('textarea'); t.className = 'manual'; t.readOnly = true; t.value = text; t.setAttribute('aria-label', 'Copy this run'); b.closest('.acts')!.after(t); b.remove(); t.focus(); t.select(); }
+
   show(s: 'title' | 'play' | 'sheet') {
     this.title.hidden = s !== 'title'; this.sheet.hidden = s !== 'sheet'; this.hud.hidden = s !== 'play'; this.syncTouch();
   }
   syncTouch() { const t = this.touch(); this.pad.hidden = this.hud.hidden || !t; this.root.classList.toggle('touch', t); this.lessonKey = ''; }
 
-  showPause(title: string) {
-    this.sheet.innerHTML = `<div class="card"><h2>${title}</h2>${this.touch() ? TOUCH_KEYS : KEYS}<div class="acts"><button class="main" data-go="resume" data-esc>Resume</button><button data-go="restart">Restart</button><button data-go="settings">Settings</button><button data-go="quit">Menu</button></div></div>`;
+  showPause(o: { name: string; section: string | null; index: number; practising: boolean }) {
+    const extra = !o.section ? '' : o.practising ? '<button data-go="whole">Fly the whole course</button>' : `<button data-go="section::${o.index}">Practise ${o.section}</button>`;
+    this.sheet.innerHTML = `<div class="card"><h2>${o.practising ? o.section : o.name}</h2>${this.touch() ? TOUCH_KEYS : KEYS}<div class="acts"><button class="main" data-go="resume" data-esc>Resume</button><button data-go="restart">Restart</button>${extra}<button data-go="settings">Settings</button><button data-go="quit">Menu</button></div></div>`;
     this.show('sheet'); this.sheet.querySelector<HTMLElement>('.main')!.focus();
   }
 
@@ -85,11 +117,12 @@ export class Ui {
   showResults(r: ResultView) {
     const pb = r.prev === null || r.time < r.prev, col = { gold: 'var(--gold)', silver: 'var(--silver)', bronze: 'var(--bronze)', none: 'rgba(246,236,215,.3)' }[r.medal];
     const next = !r.medals ? null : r.medal === 'gold' ? null : r.medal === 'silver' ? ['gold', r.medals.gold] : r.medal === 'bronze' ? ['silver', r.medals.silver] : ['bronze', r.medals.bronze];
-    const note = !r.medals ? 'You know the line. Now go and use it.' : [r.prev === null ? 'First finish.' : pb ? `New best, by ${(r.prev - r.time).toFixed(2)}s.` : `${(r.time - r.prev).toFixed(2)}s off your best.`, next ? `${(r.time - (next[1] as number)).toFixed(2)}s from ${next[0]}.` : 'Nothing left to win but the clock.'].join(' ');
+    const race = r.rival === null ? '' : r.time < r.rival ? `You beat their ${formatTime(r.rival)} by ${(r.rival - r.time).toFixed(2)}s. Send yours back.` : `${(r.time - r.rival).toFixed(2)}s behind their ${formatTime(r.rival)}.`;
+    const note = !r.medals ? 'You know the line. Now go and use it.' : race ? race : [r.prev === null ? 'First finish.' : pb ? `New best, by ${(r.prev - r.time).toFixed(2)}s.` : `${(r.time - r.prev).toFixed(2)}s off your best.`, next ? `${(r.time - (next[1] as number)).toFixed(2)}s from ${next[0]}.` : 'Nothing left to win but the clock.'].join(' ');
     const rows = r.medals ? r.splits.map((t, i) => { const d = r.prevSplits?.[i]; return `<tr><td>${r.names[i]}</td><td>${formatTime(t)} ${d !== undefined ? delta(t - d) : ''}</td></tr>`; }).join('') : '';
     this.sheet.innerHTML = `<div class="res"><svg class="medal in" viewBox="0 0 120 150" role="img" aria-label="${r.medal === 'none' ? 'No medal' : r.medal + ' medal'}"><path d="M60 -40V42" stroke="var(--line)" stroke-width="4"/><path d="M60 38a50 50 0 1 0 .1 0Z" fill="${r.medals ? col : 'var(--teal)'}"/><path d="M60 52a36 36 0 1 0 .1 0Z" fill="rgba(16,34,46,.88)"/><path d="M38 72c0 34 44 12 44 40" stroke="${r.medals ? col : 'var(--line)'}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M49 30h22v14H49z" fill="var(--coral)"/></svg>
       <div><div class="time">${formatTime(r.time)}</div><p class="note">${note}</p><table>${rows}<tr><td>Top speed</td><td>${Math.round(r.stats.topSpeed * 3.6)} km/h</td></tr><tr><td>Gates threaded</td><td>${r.stats.gates} of ${r.totalGates}</td></tr><tr><td>Clean releases</td><td>${r.stats.clean}</td></tr></table>
-      <div class="acts"><button class="main" data-go="${r.medals ? 'restart' : 'course'}">${r.medals ? 'Run it again' : 'Fly Coral Meridian'}</button>${r.medals ? '' : '<button data-go="restart">Again</button>'}<button data-go="quit" data-esc>Menu</button></div></div></div>`;
+      <div class="acts"><button class="main" data-go="${r.medals ? 'restart' : 'fly:course'}">${r.medals ? 'Run it again' : 'Fly Coral Meridian'}</button>${r.medals ? '<button data-go="share" disabled>Share this run</button><button data-go="courses">Courses</button>' : '<button data-go="restart">Again</button>'}<button data-go="quit" data-esc>Menu</button></div></div></div>`;
     this.show('sheet'); this.sheet.querySelector<HTMLElement>('.main')!.focus();
   }
 

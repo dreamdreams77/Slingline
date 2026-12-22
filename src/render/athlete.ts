@@ -30,6 +30,10 @@ export interface AthleteState {
   grounded: boolean; diving: boolean; braking: boolean; reel: number;
   /** Direction from the body to where the line leaves, when attached. */
   line: THREE.Vector3 | null; tension: number;
+  /** Heels dug in, drawing the line. */
+  planted?: boolean;
+  /** Normal of the wall underfoot. */
+  wall?: THREE.Vector3 | null;
 }
 
 function run(phase: number, speed: number): Pose {
@@ -89,7 +93,13 @@ export class Athlete {
 
     const w: Partial<Record<PoseName, number>> = {}; let base: Pose | null = null;
     const upQ = new THREE.Quaternion(), fwd = V(-Math.sin(s.facing), 0, -Math.cos(s.facing)), up = V(0, 1, 0);
-    if (s.line && !(s.grounded && s.tension < 0.1)) {
+    if (s.planted && s.line) { // leaning back against the pull, facing the socket
+      this.phase -= flat * dt * 1.1; base = run(this.phase, Math.max(flat, 3)); w.crouch = 0.35 + 0.3 * s.tension;
+      fwd.set(s.line.x, 0, s.line.z).normalize(); up.addScaledVector(fwd, -0.25 - 0.55 * s.tension).normalize();
+    } else if (s.wall) {
+      this.phase += flat * dt * 0.95; base = run(this.phase, flat); up.multiplyScalar(0.8).addScaledVector(s.wall, 0.6).normalize(); fwd.set(s.vel.x, 0, s.vel.z);
+      const beat = Math.floor(this.phase / Math.PI); if (beat !== this.step) this.step = beat;
+    } else if (s.line && !(s.grounded && s.tension < 0.1)) {
       const rising = clamp(s.vel.y / Math.max(8, speed) + 0.3);
       w.tuck = clamp(s.reel * 0.8 + rising * 0.45); w.hang = 1 - w.tuck;
       up.lerp(s.line, 0.55 + 0.4 * s.tension).normalize();
@@ -110,15 +120,15 @@ export class Athlete {
     // Body frame from up + forward.
     const z = fwd.addScaledVector(up, -fwd.dot(up)); if (z.lengthSq() < 1e-4) z.set(0, 0, -1); z.normalize().negate();
     const x = V(0, 0, 0).crossVectors(up, z).normalize(); upQ.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z));
-    this.bodyQ.slerp(upQ, 1 - Math.exp(-(s.grounded ? 16 : 11) * dt));
+    this.bodyQ.slerp(upQ, 1 - Math.exp(-(s.grounded || s.wall ? 16 : 11) * dt));
 
     this.group.position.copy(s.pos); this.root.quaternion.copy(this.bodyQ);
     if (this.flip < 1) { this.flip = Math.min(1, this.flip + dt * 1.7); const e = 1 - Math.pow(1 - this.flip, 3); this.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(this.flipAxis ? 0 : 1, this.flipAxis, 0), e * Math.PI * 2)); }
     this.root.position.y = -0.22 * this.land * this.land * (s.grounded ? 1 : 0) + (base ? Math.abs(Math.cos(this.phase)) * 0.05 * clamp(flat / 8) : 0);
 
-    const rate = 1 - Math.exp(-(s.grounded ? 24 : 12) * dt);
+    const rate = 1 - Math.exp(-(s.grounded || s.wall ? 24 : 12) * dt);
     this.apply(base, w, rate, t);
-    if (s.line && w.hang !== undefined) this.aimArm(s.line, 1 - Math.exp(-30 * dt));
+    if (s.line && (w.hang !== undefined || s.planted)) this.aimArm(s.line, 1 - Math.exp(-30 * dt));
 
     this.group.updateMatrixWorld(true);
     this.bones.handR.getWorldPosition(this.hand);

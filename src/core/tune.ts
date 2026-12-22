@@ -40,6 +40,12 @@ export const TUNE = {
     assistUp: 0.45,
   },
 
+  /** Feet planted, line drawn back like a catapult. */
+  plant: { draw: 6, pace: 0.95, base: 10, power: 33, minRise: 0.3, aim: 0.22 },
+  /** Jumping off a loaded line spends its charge on height, and some pace. */
+  lineJump: { minCharge: 0.15, base: 4.5, power: 12.5, keep: 0.86 },
+  wall: { minSpeed: 3.5, pace: 17, gravity: 0.2, hold: 1.25, fade: 0.9, kick: 9.5, rise: 9.5 },
+
   flow: { decay: 0.045, idleDecay: 0.3, idleSpeed: 9, minGap: 10 },
   gateBoost: 2.5,
 } as const;

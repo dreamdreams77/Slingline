@@ -69,6 +69,14 @@ export class Tether {
     if (n.post) this.wound -= STEP * n.wind;
   }
 
+  /** The socket itself may be moving: carry the first node with it. */
+  follow() {
+    const n = this.nodes[0], a = this.anchor;
+    if (!a || a.kind !== 'point' || n.p.distanceToSquared(a.a) < 1e-10) return;
+    n.p.copy(a.a); this.wrapped = 0;
+    for (let i = 1; i < this.nodes.length; i++) this.wrapped += this.nodes[i].p.distanceTo(this.nodes[i - 1].p);
+  }
+
   /** Update bends for the hand's new position. */
   wrap(hand: Vector3) {
     for (let i = 0; i < 6; i++) if (!this.unwind(hand)) break;

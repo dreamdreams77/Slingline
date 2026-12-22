@@ -44,6 +44,8 @@ export class Kit {
   pennants: { a: Vector3; b: Vector3; n: number; sag: number }[] = [];
   mists: { p: Vector3; r: number }[] = [];
   gateStyles: number[] = [];
+  /** Zones whose geometry is authored about the origin and placed every frame. */
+  movers = new Map<string, { socket?: number; spin?: { c: Vector3; w: number; phase: number } }>();
 
   constructor() { this.zone('0'); }
 
@@ -148,10 +150,10 @@ export class Kit {
     this.sweep({ path, closed: true, up: axis, layer, collide, paint: () => paint, profile: Array.from({ length: 6 }, (_, j) => { const t = (j / 6) * Math.PI * 2; return [Math.cos(t) * r, Math.sin(t) * r] as [number, number]; }) });
   }
 
-  private closeCollider(post = false) {
+  private closeCollider(post = false, wall = false) {
     if (!this.hullPos.length) return;
     const n = this.hullPos.length / 3;
-    this.colliders.push({ vertices: new Float32Array(this.hullPos), indices: Uint32Array.from({ length: n }, (_, i) => i), post });
+    this.colliders.push({ vertices: new Float32Array(this.hullPos), indices: Uint32Array.from({ length: n }, (_, i) => i), post, wall });
     this.hullPos = [];
   }
 
@@ -274,6 +276,61 @@ export class Kit {
     if (from) this.beam(p.clone().add(v(0, 1.7, 0)), from, 0.55, 0.55, C.ink, { collide: false, up: v(1, 0, 0) });
   }
 
+  private mover(key: string, to: { socket?: number; spin?: { c: Vector3; w: number; phase: number } }, build: () => void) {
+    const home = this.chunk; this.zone('mover:' + key); this.movers.set('mover:' + key, to); build(); this.chunk = home;
+  }
+  private socketShape(fragile = false) {
+    const o = v(), g = fragile ? C.orange : C.pale;
+    if (fragile) { // a split cage round an amber bead: reads as delicate
+      this.lathe(o, [[0, -0.5], [0.42, 0], [0, 0.5]], 6, () => g, { layer: 'glow', collide: false });
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283, r = (y: number, k: number) => v(Math.cos(a) * k, y, Math.sin(a) * k); this.beam(r(-0.7, 0.35), r(0, 1.15), 0.12, 0.12, C.ink, { collide: false }); this.beam(r(0, 1.15), r(1.1, 0.3), 0.12, 0.12, C.ink, { collide: false }); }
+    } else { this.lathe(o, [[0.1, -0.55], [0.62, -0.3], [0.72, 0], [0.62, 0.3], [0.1, 0.55]], 16, () => g, { layer: 'glow', collide: false }); }
+    this.torus(o, v(0, 1, 0), 1.35, 0.16, 'glow', g, 28);
+    this.lathe(o, [[0.95, 0.5], [1.5, 0.75], [1.5, 1.25], [0.6, 1.7], [0.35, 2.2]], 8, (k) => (k === 1 ? (fragile ? C.orange : C.coral) : C.ink), { collide: false });
+  }
+
+  /** A socket on a rail: hang from it and it runs from a to b. `off` is where the rail sits, clear of the hanging line. */
+  slider(id: string, a: Vector3, b: Vector3, speed: number, mount?: Vector3) {
+    const i = this.anchors.push({ id, kind: 'point', a, slide: { to: b, speed } }) - 1, up = v(0, 2.3, 0), d = b.clone().sub(a).normalize(), side = Math.abs(d.y) > 0.8;
+    const off = mount ?? up;
+    this.beam(a.clone().add(off).addScaledVector(d, -2), b.clone().add(off).addScaledVector(d, 2), 1.1, 0.8, (s) => (Math.floor(s / 4) % 2 ? C.teal : C.cream), { collide: false, up: side ? v(1, 0, 0) : undefined });
+    this.beam(a.clone().add(off).addScaledVector(d, -1), b.clone().add(off).addScaledVector(d, 1), 0.3, 1.3, C.pale, { layer: 'glow', collide: false, up: side ? v(1, 0, 0) : undefined });
+    for (const [p, s] of [[a, -1], [b, 1]] as const) this.beam(p.clone().add(off).addScaledVector(d, s * 2), p.clone().add(off).addScaledVector(d, s * 3), 2.2, 2.2, C.coral, { collide: false, up: side ? v(1, 0, 0) : undefined });
+    this.mover(id, { socket: i }, () => { this.socketShape(); this.beam(v(0, 1.4, 0), off.clone(), 0.5, 0.5, C.ink, { collide: false, up: v(1, 0, 0) }); });
+  }
+
+  /** Sockets on a turning crown: the wheel lends you its speed. */
+  carousel(id: string, c: Vector3, r: number, n: number, w: number, hue = C.coral, phase = 0) {
+    for (let k = 0; k < n; k++) {
+      const ph = phase + (k / n) * Math.PI * 2, i = this.anchors.push({ id: `${id}.${k}`, kind: 'point', a: v(c.x + Math.cos(ph) * r, c.y, c.z + Math.sin(ph) * r), orbit: { c, r, w, phase: ph } }) - 1;
+      this.mover(`${id}.${k}`, { socket: i }, () => this.socketShape());
+    }
+    this.mover(id, { spin: { c, w, phase } }, () => {
+      this.lathe(v(0, 3, 0), [[0.5, -1.4], [2.6, -0.6], [2.8, 0.4], [1.4, 1.4], [0.3, 4]], 12, (k, a) => (k === 1 ? (Math.floor(a * 12) % 2 ? hue : C.cream) : C.ink), { collide: false });
+      this.torus(v(0, 3.1, 0), v(0, 1, 0), r * 0.62, 0.32, 'solid', hue, 40);
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, o = v(Math.cos(a), 0, Math.sin(a)); this.beam(o.clone().multiplyScalar(2).setY(3.1), o.clone().multiplyScalar(r + 0.8).setY(3.1), 0.9, 0.9, (s) => (Math.floor(s / 3) % 2 ? hue : C.cream), { collide: false }); this.beam(o.clone().multiplyScalar(r).setY(3), o.clone().multiplyScalar(r).setY(1.8), 0.5, 0.5, C.ink, { collide: false, up: v(1, 0, 0) }); }
+    });
+  }
+
+  /** Holds for a moment, then lets go of you. */
+  fragile(id: string, p: Vector3, from?: Vector3, hold = 1.5) {
+    const i = this.anchors.push({ id, kind: 'point', a: p, brittle: hold }) - 1;
+    this.mover(id, { socket: i }, () => this.socketShape(true));
+    if (from) this.beam(p.clone().add(v(0, 2, 0)), from, 0.35, 0.35, C.ink, { collide: false, up: v(1, 0, 0) });
+  }
+
+  /** Runnable wall. Two bright lines at hip height are the promise: feet here. `p.y` is the panel's middle. */
+  runWall(points: Vector3[], height: number, hue = C.coral, piers = 26) {
+    this.closeCollider();
+    const curve = new CatmullRomCurve3(points, false, 'centripetal'), L = curve.getLength(), path = curve.getSpacedPoints(Math.max(4, Math.round(L / 2.5))), H = height / 2;
+    this.sweep({ path, profile: [[-0.6, -H], [0.6, -H], [0.9, -H + 0.5], [0.9, -H * 0.3], [0.9, H * 0.3], [0.9, H - 0.5], [0.6, H], [-0.6, H], [-0.9, H - 0.5], [-0.9, H * 0.3], [-0.9, -H * 0.3], [-0.9, -H + 0.5]],
+      paint: (s, j) => { const b = Math.floor(s / 5) % 6; if (j === 3 || j === 9) return b % 2 ? C.cream : C.pale; if (j === 2 || j === 10) return b < 2 ? hue : C.stone; if (j === 4 || j === 8) return b === 3 ? hue : C.cream; return C.ink; } });
+    this.closeCollider(false, true);
+    for (const y of [-H * 0.3, H * 0.3]) this.sweep({ path: path.map((p) => p.clone().add(v(0, y, 0))), layer: 'glow', collide: false, paint: () => C.pale, profile: [[-1, -0.09], [1, -0.09], [1, 0.09], [-1, 0.09]] });
+    if (piers) for (let d = Math.min(piers / 2, L / 2); d < L; d += piers) { const p = curve.getPointAt(d / L); this.column(p, p.y - H + 0.3, 1.6, hue); }
+    this.closeCollider();
+  }
+
   /** Glowing rail: the tether bites anywhere along it. */
   rail(id: string, a: Vector3, b: Vector3) {
     this.anchors.push({ id, kind: 'line', a, b });
@@ -339,6 +396,9 @@ export class Kit {
     const path = Array.from({ length: 36 }, (_, i) => { const t = (i / 36) * Math.PI * 2; return a.clone().addScaledVector(x, Math.cos(t) * (radius + 0.8)).addScaledVector(y, Math.sin(t) * (radius + 0.8)); });
     this.sweep({ path, closed: true, up: d, collide: false, profile: archProfile(0.8, 2.2), paint: (_s, j, i) => (j % 2 ? C.ink : i % 6 < 3 ? C.teal : C.pale) });
   }
+
+  /** Crosswind across a stretch of course. Streaks swell with it so the lull can be read. */
+  gust(a: Vector3, b: Vector3, radius: number, accel: number, period: number, phase = 0) { this.winds.push({ a, b, radius, speed: 34, accel, gust: { period, phase } }); }
 
   checkpoint(c: Omit<Checkpoint, 'dir'> & { dir: Vector3 }) { this.checkpoints.push({ ...c, dir: c.dir.clone().normalize() }); }
 

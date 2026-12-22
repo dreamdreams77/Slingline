@@ -2,34 +2,34 @@
 
 ## Checked
 
-- **Automated tests (19):** tether physics, five routes through the course, the tutorial start to finish, determinism, better lines being faster, and 45-second control mashing on every level (no broken physics, no embedding in walls, no stranding).
-- **Real browser play:** `tools/playtest.mjs` plays in Chromium using only real key, mouse and multi-touch events. A script chooses the intentions; the game sees ordinary input.
+- **Automated tests (48):** tether physics; each new move and socket; every course from start to finish without a fall; every checkpoint finishable from a standstill; 24 daily lines across a year; section practice; shared runs and damaged codes; 45-second control mashing on every level (no broken physics, no embedding in walls, no stranding).
+- **Daily Line sweep:** the scripted player finished 364 of 364 days, 347 without a fall.
+- **Real browser play:** `tools/playtest.mjs` plays in Chromium using only real key, mouse and multi-touch events. A script chooses the intentions; the game sees ordinary input. Latest run of each:
 
-| Input | Route | Time | Falls |
-|---|---|---|---|
-| Keyboard and mouse | Main | 35.58 | 0 |
-| Keyboard and mouse | High rail | 31.76 | 1 |
-| Keyboard and mouse | Low road | 58.85 | 2 |
-| Touch | Main | 36.02 (41.41 on another run) | 0 (1) |
-| Touch | Needle | 30.03 | 0 |
-| Touch | Low road | 53.15 | 1 |
-| Both | First Line | about 26.5 | 0 |
+| Course | Keyboard and mouse | Falls | Touch | Falls |
+|---|---|---|---|---|
+| First Line | 26.61 | 0 | 26.52 | 0 |
+| Coral Meridian | 35.97 | 0 | 41.41 | 1 |
+| Sunspire | 32.32 | 0 | 30.57 | 0 |
+| Meridian Reversed | 37.97 | 1 | 45.22 | 1 |
+| Stormreach | 28.66 | 0 | 37.07 | 1 |
+| Daily Line (22 December 2026) | 23.97 | 0 | 22.90 | 0 |
 
-- **App flow, on the single-file build:** pause freezes the clock, recover, restart, resume, settings and best time after a reload, damaged ghost data, switching between touch and mouse, sound output, no errors, no outside requests.
+- **App flow, on the single-file build:** pause, recover, restart, settings and best times after a reload, damaged ghost data, switching between touch and mouse, sound output, section practice repeating, sharing and opening a link, pasting a code, beating a rival, yesterday's daily best being dropped, no errors, no outside requests.
 
 ## Found by playing, and fixed
 
-- A held line gave up after half a second, so catching late meant falling with the button down. It now reaches until it catches.
-- Sockets overhead were outside the aim assist when looking where you were going. Aiming low is now forgiven more than aiming wide.
-- A thumb just short of full tilt was braked to jogging pace on steep slopes.
-- Shift+R restarted the whole run, although Shift is also dive.
-- Resuming quickly after Esc disabled mouse capture for good. One touch on a hybrid laptop disabled the mouse for good.
-- Tutorial landings after the wrap and before the dive punished ordinary attempts.
+- Holding a line on a deck plucked you off it before you could back away. Standing still now braces you.
+- The camera sat inside the wall during wall runs. It now swings out over open air.
+- Lifts under a deck could pin you to its underside for good. A lift that presses you against something now lets go.
+- Leaving Courses after a run left the game believing it was still on the results screen.
+- Pressing Enter on a pasted code skipped the challenge screen.
+- First version: late catches, aim assist overhead, thumbs just short of full tilt, Shift+R, and mouse capture after Esc.
 
 ## Not verified
 
-- **Frame rate on real phones or graphics cards.** The test machine draws in software. The course drew about 85 calls and 270,000 triangles where measured in the low setting, simulation takes under 1 ms a frame, and resolution drops automatically if frames run long.
-- **Safari and Firefox.** Only Chromium was available.
+- **Frame rate on real phones or graphics cards.** The test machine draws in software. Resolution drops automatically if frames run long.
+- **Safari and Firefox.** Only Chromium was available. Sharing needs a browser with built-in compression streams.
 - **Captured mouse look.** Capture engages, but automated Chrome reports false movement while captured, so scripted play used the uncaptured path.
-- **People.** Medal times come from scripted play. Expect to adjust them after a few real runs.
+- **People.** Medal times come from scripted play. Expect to adjust them after a few real runs, especially on the new courses.
 - **By ear.** Sound levels were measured, not listened to.

@@ -73,11 +73,11 @@ export function createMaterials(quality: number) {
   };
   const glow = new THREE.ShaderMaterial({
     uniforms: { t: time, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } }, fog: true,
-    vertexShader: '#include <fog_pars_vertex>\nvarying vec3 n, v; varying vec3 w; void main(){ w = position; vec4 mvPosition = viewMatrix * vec4(position, 1.); n = normalize(mat3(viewMatrix) * normal); v = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    vertexShader: '#include <fog_pars_vertex>\nattribute vec3 color; varying vec3 n, v; varying vec3 w; varying float amber; void main(){ amber = step(color.b * 2., color.r); vec4 wp = modelMatrix * vec4(position, 1.); w = wp.xyz; vec4 mvPosition = viewMatrix * wp; n = normalize(mat3(viewMatrix) * mat3(modelMatrix) * normal); v = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: /* glsl */ `#include <fog_pars_fragment>
-      varying vec3 n, v; varying vec3 w; uniform float t;
+      varying vec3 n, v; varying vec3 w; varying float amber; uniform float t;
       void main(){ float f = max(dot(normalize(n), normalize(v)), 0.); float p = .82 + .18 * sin(t * 2.4 + w.x * .3 + w.z * .3);
-        vec3 c = mix(vec3(.05,.72,1.), vec3(.75,1.,1.), f * f) * 1.9 * p; float l = length(w - cameraPosition);
+        vec3 c = mix(mix(vec3(.05,.72,1.), vec3(1.,.36,.06), amber), mix(vec3(.75,1.,1.), vec3(1.,.86,.5), amber), f * f) * 1.9 * p; float l = length(w - cameraPosition);
         gl_FragColor = vec4(mix(c, applyFog(c), .55 * smoothstep(60., 400., l)), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

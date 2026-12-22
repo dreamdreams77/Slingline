@@ -8,6 +8,7 @@ A momentum sport above the clouds. Run, catch a socket with an elastic line, loa
 npm install
 npm run dev            # play at the printed address
 npm run build          # static site in dist/
+npm run build:pages    # refresh play/, the copy GitHub Pages serves; run before pushing main
 npm run build:single   # one self-contained HTML file in dist-single/
 npm test               # physics, every course, a year's sample of daily lines, control mashing
 ```

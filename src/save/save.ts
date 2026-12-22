@@ -1,0 +1,27 @@
+export interface Settings {
+  sensitivity: number; touchSensitivity: number; invertY: boolean; assist: number;
+  shake: number; motion: number;
+  master: number; sfx: number; music: number;
+  ghost: boolean; quality: 'auto' | 'low' | 'high';
+}
+export interface Best { time: number; splits: number[]; ghost?: string }
+interface Data { settings: Settings; best: Record<string, Best>; learned: boolean }
+
+const KEY = 'slingline.v1';
+const defaults = (): Data => ({
+  settings: { sensitivity: 1, touchSensitivity: 1, invertY: false, assist: 0.5, shake: 0.7, motion: 1, master: 0.8, sfx: 1, music: 0.6, ghost: true, quality: 'auto' },
+  best: {}, learned: false,
+});
+
+/** Local, best-effort persistence. The game plays identically if storage is blocked. */
+class Save {
+  data = defaults();
+  constructor() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Data> | null;
+      if (raw) { const d = defaults(); this.data = { settings: { ...d.settings, ...raw.settings }, best: raw.best ?? {}, learned: !!raw.learned }; }
+    } catch { /* private mode or corrupt data: start fresh */ }
+  }
+  write() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* full or blocked */ } }
+}
+export const save = new Save();

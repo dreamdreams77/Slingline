@@ -1,0 +1,95 @@
+import { Vector3 } from 'three';
+import { P } from '../../core/math';
+import { C, Kit, type BuiltLevel } from '../kit';
+import { spires } from './course';
+
+const F = new Vector3(0, 0, -1), v = (x: number, y: number, f: number) => new Vector3(x, y, -f);
+
+/** FIRST LINE: six rooms, one idea each. The gap is the lesson; the caption only names the button. */
+export function buildTutorial(): BuiltLevel {
+  const k = new Kit();
+  const cp = (name: string, x: number, y: number, f: number, r: number, yaw: number, dir = F) => k.checkpoint({ name, pos: P(x, y + 6, f), dir, radius: 45, spawn: P(x, y + 0.95, f + r), yaw, killY: y - 26 });
+
+  k.zone('t1');
+  k.deck(P(0, 0, 0), 9);
+  k.checkpoint({ name: 'Run', pos: P(0, 0, 0), dir: F, radius: 1, spawn: P(0, 0.95, -4), yaw: 0, killY: -26 });
+  k.lessons.push({ pos: P(0, 0, 4), radius: 17, keys: '**WASD** to run, **Space** to jump the gap', touch: 'Left thumb runs. **Jump** clears the gap' });
+  k.sail(P(0, -5, 0), 15, 0.5, 2.6, 13);
+  k.deck(P(0, 0, 24), 7.5, { hue: 'teal' });
+  cp('Swing', 0, 0, 18, 4, 0);
+  k.arch(P(0, 23, 49), 21, F, { w: 5, h: 3.6 });
+  k.anchor('a1', P(0, 16, 49), P(0, 21.4, 49));
+  k.lessons.push({ pos: P(0, 0, 32), radius: 15, keys: 'Jump, then hold **left mouse** to catch the anchor. Let go **on the way up**', touch: 'Jump, then hold **Line** to catch the anchor. Let go **on the way up**' });
+  k.deck(P(0, -2, 89), 15, { hue: 'coral' });
+  k.wind(P(0, -24, 49), P(0, -4, 74), 7, 20, 60);
+
+  k.zone('t2');
+  cp('Chain', 0, -2, 80, 4, 0);
+  k.arch(P(0, 23, 122), 21, F, { w: 5, h: 3.6, hue: C.teal }); k.anchor('b1', P(0, 15, 122), P(0, 21.4, 122));
+  k.arch(P(0, 25, 164), 21, F, { w: 5, h: 3.6, hue: C.orange }); k.anchor('b2', P(0, 17, 164), P(0, 23.4, 164));
+  k.gate(P(0, 2, 143), v(0, 0.2, 1), 4.6, 0);
+  k.lessons.push({ pos: P(0, -2, 98), radius: 17, keys: 'Release one line, catch the next. The bottom of the arc is fastest', touch: 'Release one line, catch the next. The bottom of the arc is fastest' });
+  k.deck(P(0, -2, 197), 14, { hue: 'teal' });
+  k.wind(P(0, -26, 164), P(0, -4, 180), 7, 20, 60);
+
+  k.zone('t3');
+  cp('Reel', 0, -2, 188, 4, 0);
+  k.arch(P(0, 40, 222), 22, F, { w: 5, h: 3.6 }); k.anchor('c1', P(0, 31, 222), P(0, 38.4, 222));
+  k.lessons.push({ pos: P(0, -2, 202), radius: 17, keys: 'Hold **Shift** on the line to reel in. Shorter line, tighter and faster swing', touch: 'Slide your **Line** thumb **up** to reel in. Shorter line, faster swing' });
+  k.deck(P(0, 13, 246), 10, { hue: 'coral' });
+
+  k.zone('t4');
+  cp('Wrap', 0, 13, 238, 4, -0.5);
+  k.post('W', P(13, 0, 272), 2.6, -8, 34, [24]);
+  k.lessons.push({ pos: P(0, 13, 250), radius: 17, keys: 'Bite the post’s collar and let the line **wind round it**. Leave when you face the gate', touch: 'Bite the post’s collar and let the line **wind round it**. Leave when you face the gate' });
+  k.gate(P(27, 14, 281), v(1, 0.1, 0.25), 5.4, 1);
+  k.deck(P(48, 4, 284), 14, { hue: 'teal' });
+  k.sail(P(48, 3.4, 284), 14.4, -1.0, 1.0, 13); // a clean first release overshoots: let the wall have it
+  k.wind(P(25, -18, 280), P(33, 8, 282), 8, 22, 70);
+
+  k.zone('t5');
+  k.checkpoint({ name: 'Dive', pos: P(39, 10, 284), dir: new Vector3(1, 0, 0), radius: 45, spawn: P(46, 4.95, 282), yaw: 0, killY: -46 });
+  k.track([P(48, 3.8, 294), P(48, 2.8, 300), P(48, 0.5, 308)], 8);
+  k.lessons.push({ pos: P(48, 4, 290), radius: 22, keys: 'In the air, **Shift** dives for speed and **right mouse** opens the air-brake', touch: 'In the air, hold **Dive** for speed and **Brake** to float down' });
+  k.wind(P(48, -8, 313), P(48, -19, 364), 8, 38, 70);
+  k.gate(P(48, -11.5, 342), v(0, -0.3, 1), 5, 2);
+  k.deck(P(48, -27, 406), 18, { hue: 'coral' });
+  k.ring(P(48, -15, 394), v(0, 0, 1), 15, 3.6, C.orange, false);
+  k.checkpoint({ name: 'Done', pos: P(48, -17, 394), dir: F, radius: 60, spawn: P(48, -26, 400), yaw: 0, killY: -57 });
+
+  k.island(P(-32, -14, 40), 14, 31, { trees: 7, fall: 3.2 }); k.island(P(36, -16, 134), 15, 32, { trees: 8, fall: 0.3 });
+  k.island(P(-36, -10, 214), 15, 33, { trees: 7, fall: 2.8 }); k.island(P(88, -18, 344), 14, 34, { trees: 6 });
+  k.zone('far'); k.citadel(P(-160, -5, 274), 1.6, 35); k.citadel(P(40, 0, 654), 2.2, 36); k.citadel(P(190, -10, 194), 1.4, 37);
+  spires(k, 61, -40, 560);
+  return { sim: k.finishLevel('tutorial', 'First Line', true), kit: k };
+}
+
+/** THE YARD: no clock. Every toy within one swing of the middle. */
+export function buildYard(): BuiltLevel {
+  const k = new Kit();
+  k.zone('y1');
+  k.deck(P(0, 0, 0), 22, { hue: 'teal' });
+  k.checkpoint({ name: 'Yard', pos: P(0, -500, 0), dir: F, radius: 1, spawn: P(0, 0.95, -8), yaw: 0, killY: -44 });
+  k.lessons.push({ pos: P(0, 0, 0), radius: 9, keys: 'Nothing here is timed. **R** returns you to the middle', touch: 'Nothing here is timed. **Reset** returns you to the middle' });
+  // A loop of four arches: a full lap can be flown without landing.
+  const R = 74, arch = [C.coral, C.teal, C.orange, C.coral];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4, x = Math.cos(a) * R, f = Math.sin(a) * R, d = new Vector3(-Math.sin(a), 0, -Math.cos(a));
+    k.arch(P(x, 26, f), 22, d, { w: 5, h: 3.6, hue: arch[i] }); k.anchor(`o${i}`, P(x, 18, f), P(x, 24.4, f));
+    const b = a + Math.PI / 4, gx = Math.cos(b) * R, gf = Math.sin(b) * R;
+    k.gate(P(gx, 5, gf), new Vector3(-Math.sin(b), 0, -Math.cos(b)), 5, i % 3);
+    k.deck(P(gx, -8, gf), 6.5, { hue: i % 2 ? 'coral' : 'teal' });
+  }
+  k.zone('y2');
+  k.post('Y1', P(-30, 0, 20), 2.6, -14, 24, [6, 17]); k.post('Y2', P(-44, 0, -4), 2.6, -14, 28, [8, 21], C.teal); k.post('Y3', P(-26, 0, -26), 2.6, -14, 22, [6, 16], C.orange);
+  k.rail('YR', P(30, 22, -24), P(42, 22, 20)); k.column(P(29, 0, -28), 27, 1.8, C.coral, { cap: true }); k.column(P(43, 0, 24), 27, 1.8, C.teal, { cap: true });
+  k.beam(P(29, 23.9, -28), P(43, 23.9, 24), 0.7, 0.9, C.ink, { collide: false });
+  k.wind(P(0, 0.4, 14), P(0, 44, 14), 4.5, 24, 80);
+  k.anchor('top', P(0, 46, 40)); k.column(P(0, 0, 52), 52, 2.4, C.coral, { cap: true }); k.beam(P(0, 49.4, 54), P(0, 49.4, 37), 1.3, 1.6, C.cream); k.beam(P(0, 47.6, 40), P(0, 49, 40), 0.6, 0.6, C.ink, { collide: false, up: new Vector3(1, 0, 0) });
+  k.sail(P(0, -5, 0), 34, 3.7, 5.7, 20);
+  k.island(P(120, -14, 30), 18, 41, { trees: 9, fall: 0.2 }); k.island(P(-122, -10, -20), 18, 42, { trees: 9, fall: 3 }); k.island(P(10, -16, 128), 16, 43, { trees: 8, fall: 1.5 });
+  k.zone('far'); k.citadel(P(-190, 0, 260), 1.8, 44); k.citadel(P(210, 5, 300), 2, 45); k.citadel(P(20, 0, -330), 1.7, 46);
+  spires(k, 71, -320, 420);
+  const sim = k.finishLevel('yard', 'The Yard', false); sim.loop = true;
+  return { sim, kit: k };
+}

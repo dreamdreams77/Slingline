@@ -41,7 +41,7 @@ const cdp = await c.newCDPSession(p), pts = new Map(), boxes = {};
 if (touch) for (const a of ['line', 'jump', 'dive', 'brake']) { const r = await p.locator(`[data-act="${a}"]`).boundingBox(); boxes[a] = [r.x + r.width / 2, r.y + r.height / 2]; }
 const send = async (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts].map(([id, q]) => ({ x: q[0], y: q[1], id })) });
 const finger = async (id, pos) => { const had = pts.has(id); if (!pos) { if (had) { const q = pts.get(id); pts.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: q[0], y: q[1], id }] }); } return; // CDP wants only the finger being lifted
-    } pts.set(id, pos); await send(had ? 'touchMove' : 'touchStart'); };
+    } if (had && Math.hypot(pos[0] - pts.get(id)[0], pos[1] - pts.get(id)[1]) < 0.7) return; pts.set(id, pos); await send(had ? 'touchMove' : 'touchStart'); };
 
 const t0 = Date.now(); let last, n = 0, recSeen = 0, stepWas = -1, stepAt = 0; const seen = []; if (process.env.TRACE) { const push = seen.push.bind(seen); seen.push = (x) => { console.log(((Date.now() - t0) / 1000).toFixed(1), n, x); return push(x); }; }
 for (; n < 110 * HZ; n++) {

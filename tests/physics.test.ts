@@ -111,3 +111,12 @@ describe('tether', () => {
     expect(t.nodes.length).toBe(1);
   });
 });
+
+describe('running downhill', () => {
+  it('gives a thumb at 85% tilt nearly the speed of a full key press', async () => {
+    const { buildCourse } = await import('../src/world/levels/course'); const { Session } = await import('../src/sim/session'); const { Vector3 } = await import('three');
+    const level = buildCourse().sim;
+    const roll = (my: number) => { const s = new Session(level); for (let i = 0; i < 120 * 6 && -s.player.pos.z < 50; i++) s.step({ mx: 0, my, yaw: 0, aimOrigin: s.player.hand, aimDir: new Vector3(0, 0, -1), jump: false, tether: false, tuck: 0, open: 0, assist: 1 }); return s.player.speed; };
+    expect(roll(0.85)).toBeGreaterThan(roll(1) * 0.93); expect(roll(1)).toBeGreaterThan(14);
+  });
+});

@@ -197,8 +197,8 @@ export class Game {
 
   private titleShot(dt: number) {
     // The athlete hangs in the Cradle's first arch, swinging on the same line you are about to use.
-    const t = this.now, A = new THREE.Vector3(0, 18, -84), L = 13.2, a = 0.62 * Math.sin(t * 1.12), w = 0.62 * 1.12 * Math.cos(t * 1.12), dir = new THREE.Vector3(Math.sin(a) * 0.86, -Math.cos(a), -Math.sin(a) * 0.5).normalize(), pos = A.clone().addScaledVector(dir, L), vel = new THREE.Vector3(0.86, 0, -0.5).multiplyScalar(w * L);
-    const line = dir.clone().negate(), port = innerWidth < innerHeight;
+    const t = this.now, port = innerWidth < innerHeight, amp = port ? 0.24 : 0.62, A = new THREE.Vector3(0, 18, -84), L = 13.2, a = amp * Math.sin(t * 1.12), w = amp * 1.12 * Math.cos(t * 1.12), dir = new THREE.Vector3(Math.sin(a) * 0.86, -Math.cos(a), -Math.sin(a) * 0.5).normalize(), pos = A.clone().addScaledVector(dir, L), vel = new THREE.Vector3(0.86, 0, -0.5).multiplyScalar(w * L);
+    const line = dir.clone().negate();
     this.me.update({ pos, vel, facing: -1, grounded: false, diving: false, braking: false, reel: 0, line, tension: 0.55 }, dt, t); this.line.fire(); this.line.update([A, A.clone().addScaledVector(dir, 0.02)], this.me.hand, 0, 0.35, dt, t);
     const k = t * 0.05, eye = new THREE.Vector3(-3.4 + Math.sin(k) * 1.2, 3.4 + Math.sin(k * 1.7) * 0.4, -76.6), look = new THREE.Vector3(port ? 0 : -3.6, port ? 2.4 : 5.9, -86); this.cam.position.copy(eye); this.cam.fov = port ? 78 : 58; this.cam.updateProjectionMatrix(); this.cam.lookAt(look); this.cam.updateMatrixWorld();
     this.rig.yaw = 0; this.follow(new THREE.Vector3(0, 0, -84)); this.fx.update(dt, new THREE.Vector3(), 0);

@@ -200,9 +200,11 @@ export class Player {
       return;
     }
     dir.normalize();
-    if (v > g.run && this.vel.dot(dir) > 0.3 * v) {
-      // Carrying more than running speed: keep it, bleed gently, allow carving.
-      const s = Math.max(want, v - g.overspeedDrag * dt);
+    if (v > want && this.vel.dot(dir) > 0.3 * v) {
+      // Carrying more speed than asked for: keep it, bleed gently, allow carving. Only a clearly
+      // eased-off stick brakes, so a thumb that is not quite at full tilt still gets the whole hill.
+      const ease = 1 - clamp(want / g.run / 0.7);
+      const s = Math.max(want, v - (g.overspeedDrag + ease * 20) * dt);
       this.vel.lerp(dir.multiplyScalar(v), 1 - Math.exp(-4.5 * dt)).normalize().multiplyScalar(s);
     } else {
       const dv = dir.multiplyScalar(want).sub(this.vel), m = dv.length(), step = g.accel * dt;

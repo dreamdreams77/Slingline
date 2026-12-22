@@ -74,7 +74,8 @@ export class Input {
         if (t.identifier === this.stick.id) {
           let dx = t.clientX - this.stick.x0, dy = t.clientY - this.stick.y0; const l = Math.hypot(dx, dy), R = 56;
           if (l > R) { this.stick.x0 += dx * (1 - R / l); this.stick.y0 += dy * (1 - R / l); dx *= R / l; dy *= R / l; }
-          this.stick.x = dx / R; this.stick.y = -dy / R;
+          const full = l > R * 0.8 ? 1 / Math.min(1, l / R) : 1; // the last fifth of travel is already full tilt
+          this.stick.x = (dx / R) * full; this.stick.y = (-dy / R) * full;
         } else if (t.identifier === this.look.id) {
           this.onLook((t.clientX - this.look.x) * S(), (t.clientY - this.look.y) * S() * (save.data.settings.invertY ? -1 : 1)); this.look.x = t.clientX; this.look.y = t.clientY;
         } else if (t.identifier === this.line.id) {

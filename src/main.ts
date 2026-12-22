@@ -1,5 +1,8 @@
 import { Game } from './game';
 import { initPhysics } from './sim/physics';
+import { setUpInstall } from './ui/install';
+
+setUpInstall();
 
 const load = Object.assign(document.createElement('div'), { className: 'screen load', textContent: 'Slingline' });
 document.body.append(load);

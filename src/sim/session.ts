@@ -1,11 +1,15 @@
 import { Vector3 } from 'three';
 import { DT, TUNE } from '../core/tune';
 import { clamp } from '../core/math';
+import { G } from '../save/ghost';
 import type { LevelSim } from '../world/types';
 import { PhysicsWorld } from './physics';
 import { Player, type SimEvent, type StepInput } from './player';
 
 export interface RunStats { gates: number; clean: number; topSpeed: number; recoveries: number; peakFlow: number }
+
+/** What a ghost needs to know about a moment of a run. */
+export const flagsOf = (p: Player) => (p.grounded ? G.ground : 0) | (p.diving ? G.dive : 0) | (p.braking ? G.brake : 0) | (p.tether.active ? G.line : 0);
 
 /** One attempt at one level: player, course rules, clock and flow. No rendering, no DOM. */
 export class Session {

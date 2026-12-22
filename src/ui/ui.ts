@@ -6,6 +6,7 @@ import { save, type Settings } from '../save/save';
 import type { RunStats } from '../sim/session';
 import { COURSES, type Entry } from '../world/catalog';
 import { today } from '../world/levels/daily';
+import { canInstall, installHint } from './install';
 
 export type Medal = 'gold' | 'silver' | 'bronze' | 'none';
 export interface ResultView { level: string; time: number; medal: Medal; prev: number | null; splits: number[]; prevSplits: number[] | null; names: string[]; stats: RunStats; medals?: { gold: number; silver: number; bronze: number }; totalGates: number; /** The time being chased, when racing a shared run. */ rival: number | null }
@@ -55,7 +56,7 @@ export class Ui {
     const items: [string, string, string][] = [
       ['courses', 'Courses', done ? `${this.dots()}${done} of ${COURSES.length} flown` : 'Four flights against the clock'],
       ['fly:daily', 'Daily Line', `${date}. ${day ? `Best ${formatTime(day.time)}` : 'A new course for everyone, every day'}`],
-      ['fly:tutorial', 'First Line', learned ? 'Learned. Fly it again any time' : 'Start here: six short rooms'], ['fly:yard', 'The Yard', 'Untimed practice, every toy'], ['settings', 'Settings', 'Controls, camera, sound'],
+      ['fly:tutorial', 'First Line', !learned ? 'Start here: nine short rooms' : (d.best.tutorial?.splits.length ?? 0) < 9 ? 'Three new rooms: slingshot, line jump, wall run' : 'Learned. Fly it again any time'], ['fly:yard', 'The Yard', 'Untimed practice, every toy'], ['settings', 'Settings', 'Controls, camera, sound'],
     ];
     if (!learned) items.unshift(...items.splice(2, 1));
     const nav = this.title.querySelector('.menu')!;
@@ -107,7 +108,7 @@ export class Ui {
 
   showSettings() {
     const s = save.data.settings, r = (k: keyof Settings, label: string, min: number, max: number) => `<label>${label}<input type="range" id="s-${k}" data-s="${k}" min="${min}" max="${max}" step="0.05" value="${s[k]}"></label>`, c = (k: keyof Settings, label: string) => `<label>${label}<input type="checkbox" id="s-${k}" data-s="${k}" ${s[k] ? 'checked' : ''}></label>`;
-    this.sheet.innerHTML = `<div class="card wide"><h2>Settings</h2><div class="set">${this.touch() ? r('touchSensitivity', 'Look sensitivity', 0.3, 2.5) : r('sensitivity', 'Mouse sensitivity', 0.2, 3)}${r('assist', 'Camera follows travel', 0, 1)}${r('motion', 'Speed lens and tilt', 0, 1)}${r('shake', 'Camera shake', 0, 1)}${r('master', 'Volume', 0, 1)}${r('sfx', 'Effects', 0, 1)}${r('music', 'Music', 0, 1)}${c('invertY', 'Invert vertical look')}${c('ghost', 'Race your best run')}<label>Graphics<select id="s-quality" data-s="quality">${['auto', 'low', 'high'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${q === 'auto' ? 'Automatic' : q === 'low' ? 'Fast' : 'Full'}</option>`).join('')}</select></label></div><div class="acts"><button class="main" data-go="back" data-esc>Done</button></div></div>`;
+    this.sheet.innerHTML = `<div class="card wide"><h2>Settings</h2><div class="set">${this.touch() ? r('touchSensitivity', 'Look sensitivity', 0.3, 2.5) : r('sensitivity', 'Mouse sensitivity', 0.2, 3)}${r('assist', 'Camera follows travel', 0, 1)}${r('motion', 'Speed lens and tilt', 0, 1)}${r('shake', 'Camera shake', 0, 1)}${r('master', 'Volume', 0, 1)}${r('sfx', 'Effects', 0, 1)}${r('music', 'Music', 0, 1)}${c('invertY', 'Invert vertical look')}<label>Race against<select id="s-ghost" data-s="ghost">${([['next', 'Next medal, then my best'], ['best', 'My best run'], ['gold', 'Gold'], ['silver', 'Silver'], ['bronze', 'Bronze'], ['off', 'Nobody']] as const).map(([v, n]) => `<option value="${v}" ${s.ghost === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Graphics<select id="s-quality" data-s="quality">${['auto', 'low', 'high'].map((q) => `<option value="${q}" ${s.quality === q ? 'selected' : ''}>${q === 'auto' ? 'Automatic' : q === 'low' ? 'Fast' : 'Full'}</option>`).join('')}</select></label></div>${installHint()}<div class="acts"><button class="main" data-go="back" data-esc>Done</button>${canInstall() ? '<button data-go="install">Add to home screen</button>' : ''}</div></div>`;
     this.sheet.querySelectorAll<HTMLInputElement>('[data-s]').forEach((i) => i.addEventListener('input', () => {
       const k = i.dataset.s as keyof Settings; (s as unknown as Record<string, unknown>)[k] = i.type === 'checkbox' ? i.checked : i.type === 'range' ? +i.value : i.value; save.write(); this.onSetting();
     }));

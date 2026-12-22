@@ -15,10 +15,12 @@ import { LevelView } from './render/levelView';
 import { createMaterials, type Materials } from './render/materials';
 import { TetherView } from './render/tetherView';
 import { G, GHOST_HZ, GhostPlayer, GhostRecorder } from './save/ghost';
+import { MEDAL_GHOSTS } from './save/medalGhosts';
 import { save } from './save/save';
 import { decodeRun, encodeRun, type SharedRun } from './save/share';
 import type { StepInput } from './sim/player';
-import { Session } from './sim/session';
+import { flagsOf, Session } from './sim/session';
+import { install } from './ui/install';
 import { Ui } from './ui/ui';
 import { basis, type BuiltLevel } from './world/kit';
 import { BUILD, DAILY_SECTIONS, entry, type LevelId } from './world/catalog';
@@ -97,9 +99,24 @@ export class Game {
   begin(id: LevelId, plan: RunPlan = {}) {
     this.load(id, id === 'daily' ? plan.day ?? today() : ''); this.plan = plan; if (this.rival && this.rival.level !== this.code) this.rival = null;
     const s = this.session; s.practice = plan.practice ?? null; this.sectionT = 0; this.shareText = ''; s.restart(); s.events.length = 0; this.view.resetGates(); this.fx.clear(); this.line.hide(); this.ghostLine.hide(); this.rec.clear(); this.tick = 0; this.acc = 0; this.finishT = 0; this.ui.clear();
-    const best = this.best; this.play = null; const ghost = plan.practice !== undefined ? null : this.rival?.ghost ?? (save.data.settings.ghost ? best?.ghost : null); if (ghost) try { this.play = new GhostPlayer(ghost); } catch { /* unreadable ghost */ }
+    void this.pickGhost();
     this.ghost.visible = false; this.respawnView(); this.state = 'play'; this.input.release(); this.input.active = true; this.ui.show('play'); this.input.lock();
   }
+  /** Someone's shared run first, then whoever the settings ask for. Unpacking takes a few milliseconds, so it may join just after the start. */
+  private async pickGhost() {
+    const turn = ++this.ghostTurn; this.play = null; this.ghost.tint(null); if (this.plan.practice !== undefined) return;
+    const set = save.data.settings.ghost, best = this.best, medals = this.built.sim.medals, pack = MEDAL_GHOSTS[this.id];
+    let who = 'Racing them', time = this.rival?.time ?? 0, ghost = this.rival?.ghost, medal: 'gold' | 'silver' | 'bronze' | null = null;
+    if (!ghost) {
+      if (set === 'off' || !medals) return;
+      const won = best ? medalFor(best.time, medals) : 'none';
+      if (pack && set !== 'best') medal = set !== 'next' ? set : won === 'none' ? 'bronze' : won === 'bronze' ? 'silver' : won === 'silver' ? 'gold' : null;
+      if (medal) { const run = await decodeRun(pack[medal]); if (turn !== this.ghostTurn || !run) return; ghost = run.ghost; time = run.time; who = `Racing ${medal}`; this.ghost.tint(medal); }
+      else { ghost = best?.ghost; time = best?.time ?? 0; who = 'Racing your best'; }
+    }
+    if (ghost) try { this.play = new GhostPlayer(ghost); this.ui.split(who, time, null); } catch { /* unreadable ghost */ }
+  }
+  private ghostTurn = 0;
   private respawnView() { const cp = this.built.sim.checkpoints[this.session.checkpoint]; this.prev.copy(this.session.player.pos); this.rig.snap(this.session.player.pos, cp.yaw); this.me.snap(this.session.player.pos); }
   private pause() { if (this.state !== 'play') return; this.state = 'pause'; this.input.active = false; this.input.release(); this.input.unlock(); this.pauseSheet(); }
   private pauseSheet() { const n = this.session.practice ?? this.session.checkpoint; this.ui.showPause({ name: this.built.sim.name, section: this.sections[n] ?? null, index: n, practising: this.session.practice !== null }); }
@@ -117,6 +134,7 @@ export class Game {
     else if (verb === 'race' && this.rival) this.race();
     else if (verb === 'code') void this.challenge(this.ui.codeText(), true);
     else if (verb === 'share') this.share();
+    else if (verb === 'install') void install().then(() => this.ui.showSettings());
     else if (verb === 'quit') this.toTitle();
   }
 
@@ -141,7 +159,7 @@ export class Game {
   }
 
   private results() {
-    const s = this.session, m = s.level.medals, t = s.time, old = this.best, rival = this.rival?.time ?? null, ghost = m ? this.rec.encode() : undefined;
+    const s = this.session, m = s.level.medals, t = s.time, was = this.best, old = was?.splits.length === s.splits.length ? was : undefined, /* a longer level than last time starts afresh */ rival = this.rival?.time ?? null, ghost = m ? this.rec.encode() : undefined;
     if (this.id === 'tutorial') save.data.learned = true;
     if (!old || t < old.time) save.data.best[this.id] = { time: t, splits: [...s.splits], ghost, day: this.day || undefined };
     save.write(); this.state = 'results'; this.input.active = false; this.input.release(); this.input.unlock();
@@ -184,7 +202,7 @@ export class Game {
     this.acc += dt;
     while (this.acc >= DT) {
       this.prev.copy(p.pos); const inp = this.inputStep(); if (s.finished || s.sectionDone) { inp.tether = false; inp.tuck = 0; inp.open = 0.5; } s.step(inp); this.acc -= DT;
-      if (s.running && s.practice === null && ++this.tick % (120 / GHOST_HZ) === 0) this.rec.push(p.pos, (p.grounded ? G.ground : 0) | (p.diving ? G.dive : 0) | (p.braking ? G.brake : 0) | (p.tether.active ? G.line : 0), p.tether.active ? p.tether.pivot : null);
+      if (s.running && s.practice === null && ++this.tick % (120 / GHOST_HZ) === 0) this.rec.push(p.pos, flagsOf(p), p.tether.active ? p.tether.pivot : null);
       this.events();
     }
   }

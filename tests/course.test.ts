@@ -37,6 +37,6 @@ describe('First Line', () => {
     const s = new Session(buildTutorial().sim), p = new Pilot(s, routes.tutorial);
     while (!p.done && s.time < 90 && s.stats.recoveries === 0) p.step();
     expect(s.finished, p.log.slice(-5).join('\n')).toBe(true);
-    expect(s.level.lessons.length).toBe(6);
+    expect(s.level.lessons.length).toBe(9);
   });
 });

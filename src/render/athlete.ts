@@ -58,8 +58,9 @@ export class Athlete {
   private tails: Tail[] = [];
   private ring: THREE.Mesh | null = null;
   step = 0;
+  private skin: THREE.Material;
   constructor(scene: THREE.Object3D, private ghost = false) {
-    const mat: THREE.Material = ghost ? ghostMaterial() : bodyMaterial();
+    const mat: THREE.Material = (this.skin = ghost ? ghostMaterial() : bodyMaterial());
     const list = BONE_NAMES.map((n) => { const b = new THREE.Bone(); b.name = n; return b; });
     this.bones = Object.fromEntries(BONE_NAMES.map((n, i) => [n, list[i]])) as Record<BoneName, THREE.Bone>;
     for (const n of BONE_NAMES) {
@@ -167,6 +168,8 @@ export class Athlete {
 
   set visible(v: boolean) { this.group.visible = v; this.tails.forEach((t) => (t.mesh.visible = v)); }
   get isGhost() { return this.ghost; }
+  /** A medal's ghost wears its colour; anyone else is warm white. */
+  tint(medal: keyof typeof TINT | null) { (this.skin as THREE.ShaderMaterial).uniforms.tint.value.set(...(medal ? TINT[medal] : [1, 0.72, 0.42])); }
   snap(p: THREE.Vector3) { this.group.position.copy(p); this.group.updateMatrixWorld(true); this.tails.forEach((t) => t.reset(this.bones.chest)); }
 }
 
@@ -177,11 +180,13 @@ function bodyMaterial() {
   };
   return m;
 }
+const TINT = { gold: [1, 0.68, 0.1], silver: [0.74, 0.86, 1], bronze: [0.95, 0.4, 0.16] } as const;
 function ghostMaterial() {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 n, v; void main(){ #include <beginnormal_vertex>\n #include <skinbase_vertex>\n #include <skinnormal_vertex>\n #include <begin_vertex>\n #include <skinning_vertex>\n vec4 m = modelViewMatrix * vec4(transformed, 1.); n = normalize(normalMatrix * objectNormal); v = normalize(-m.xyz); gl_Position = projectionMatrix * m; }`,
-    fragmentShader: 'varying vec3 n, v; void main(){ float f = pow(1. - abs(dot(normalize(n), normalize(v))), 1.6); gl_FragColor = vec4(vec3(1.,.72,.42) * (f * .9 + .08), 1.); }',
+    uniforms: { tint: { value: new THREE.Vector3(1, 0.72, 0.42) } },
+    transparent: true, // solid enough to follow against bright cloud, clear enough not to be mistaken for you
+    vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 n, v; void main(){\n #include <beginnormal_vertex>\n #include <skinbase_vertex>\n #include <skinnormal_vertex>\n #include <begin_vertex>\n #include <skinning_vertex>\n vec4 m = modelViewMatrix * vec4(transformed, 1.); n = normalize(normalMatrix * objectNormal); v = normalize(-m.xyz); gl_Position = projectionMatrix * m; }`,
+    fragmentShader: 'uniform vec3 tint; varying vec3 n, v; void main(){ float f = pow(1. - abs(dot(normalize(n), normalize(v))), 1.6); gl_FragColor = vec4(mix(tint * tint * .42, tint * 1.25 + .12, f), .72 + .26 * f); }',
   });
 }
 

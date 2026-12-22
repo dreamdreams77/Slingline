@@ -95,7 +95,15 @@ export const tutorial: Move[] = [
   { to: P(0, 14, 246), hold: 'c1', tuck: 1, until: rising(0.6, 224), note: 'c1' }, { to: P(0, 14, 246), until: past(242) }, { to: P(0, 14, 246), open: 1, until: grounded, note: 'deck' },
   { to: P(2, 14, 264), until: past(254) }, { to: P(2, 14, 264), jump: true, until: after(0.3) },
   { to: P(28, 18, 284), hold: 'W', until: (s) => s.player.vel.x > 8 && -s.player.pos.z > 276, note: 'W' }, { to: P(48, 4, 284), until: grounded, note: 'deck' },
-  { to: P(48, 4, 284), until: (s) => s.player.pos.distanceTo(P(48, 5, 284)) < 2 }, { to: P(48, 4, 330), until: past(307) }, { to: P(48, -11, 342), until: past(349), note: 'jet' }, { to: P(48, -27, 414), until: past(396), note: 'done' },
+  { to: P(48, 4, 284), until: (s) => s.player.pos.distanceTo(P(48, 5, 284)) < 2 }, { to: P(48, 4, 330), until: past(307) }, { to: P(48, -11, 342), until: past(349), note: 'jet' }, { to: P(48, -36, 414), until: grounded, note: 'deck' },
+  { to: P(48, -36, 411), until: (s) => s.player.speed < 12 && s.player.pos.distanceTo(P(48, -35, 411)) < 2.5 }, { to: P(48, -29, 450), my: 0, until: after(0.5) },
+  { to: P(48, -29, 470), hold: 'd1', my: -1, until: (s) => s.player.planted && s.player.tether.charge > 0.93, note: 'draw' },
+  { to: P(48, -29, 466), until: past(456) }, { to: P(48, -29, 466), open: 1, until: grounded, note: 'deck' },
+  { to: P(48, -29, 492), until: past(476) }, { to: P(48, -29, 492), jump: true, until: past(479) },
+  { to: P(48, -23, 533), hold: 'e1', until: (s, t) => t > 0.3 && past(506)(s) && s.player.vel.y > 9, note: 'swing' },
+  { to: P(48, -23, 533), hold: 'e1', jump: true, until: after(0.05) }, { to: P(48, -23, 533), until: past(525) }, { to: P(48, -23, 533), open: 1, until: grounded, note: 'deck' },
+  { to: P(53, -22, 543), until: past(541) }, { to: P(58, -19, 554), jump: true, until: (s) => !!s.player.wall || s.player.pos.y < -37, note: 'wall' },
+  { to: P(58, -17, 602), until: past(573), note: 'run' }, { to: P(46, -29, 624), jump: true, until: after(0.1) }, { to: P(44, -32, 624), until: past(603), note: 'done' },
 ];
 
 // --- Sunspire ---------------------------------------------------------------------
@@ -197,3 +205,6 @@ export function flyDaily(s: Session, spec: DailySpec): string[] {
   }
   return log;
 }
+
+/** Where each script picks up again from a standstill at each checkpoint. */
+export const pickUp = { course: [0, 8, 13], climb: [0, 4, 8, 17], storm: [1, 4, 13, 19], reverse: [0, 2, 13], tutorial: [0, 1, 1, 1, 6, 16, 23, 29, 34] } as const;

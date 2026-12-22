@@ -9,11 +9,12 @@ npm install
 npm run dev            # play at the printed address
 npm run build          # static site in dist/
 npm run build:pages    # refresh play/, the copy GitHub Pages serves; run before pushing main
+node tools/ghosts.mjs   # re-record the medal ghosts after changing a course, a medal or the feel
 npm run build:single   # one self-contained HTML file in dist-single/
 npm test               # physics, every course, a year's sample of daily lines, control mashing
 ```
 
-**First Line** teaches the basics in short rooms. **The Yard** is untimed practice with every kind of socket.
+**First Line** teaches every move in nine short rooms. **The Yard** is untimed practice with every kind of socket.
 
 **Courses**, each with medals, your best run as a ghost, and sections you can practise on their own:
 
@@ -26,8 +27,13 @@ npm test               # physics, every course, a year's sample of daily lines, 
 
 **Daily Line** is a short course built from the date (UTC), so everyone gets the same one.
 
+**Medal ghosts.** The next medal you have not won flies ahead of you in its own colour. Once you have gold, you race your best run. Settings can fix it on one medal, your best, or nobody.
+
 **Race a friend.** *Share this run* on the results screen copies a link that contains the whole run. Opening it puts your ghost in their sky. There are no accounts and no server.
 
+**Install.** The hosted game can be added to a home screen and then opens without a connection.
+
+![Racing the gold ghost](docs/screens/gold-ghost.jpg)
 ![Stormreach](docs/screens/stormreach.jpg)
 ![Running a wall on Sunspire](docs/screens/sunspire-wall-run.jpg)
 

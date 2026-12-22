@@ -85,3 +85,4 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 @media (max-height: 430px) { .title { gap: 10px; } .logo { font-size: 50px; } .logo svg { height: 10px; } .menu button { min-height: 44px; padding-block: 2px; } .res .time { font-size: 46px; } .medal { width: 112px; } .res td { padding: 2px 0; font-size: 14px; } .card h2 { font-size: 26px; margin-bottom: 8px; } .sheet { place-items: start center; } .set { grid-template-columns: 1fr 1fr; gap: 4px 26px; } .card.wide { width: min(780px, 100%); } }
 @media (prefers-reduced-motion: reduce) { .logo path, .medal.in { animation: none; } }
+.hint { font-size: 15px; margin-top: 12px; opacity: .9; }

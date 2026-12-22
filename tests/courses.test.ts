@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics } from '../src/sim/physics';
+import { G, GHOST_HZ, GhostPlayer } from '../src/save/ghost';
+import { MEDAL_GHOSTS } from '../src/save/medalGhosts';
+import { decodeRun } from '../src/save/share';
+import { initPhysics, PhysicsWorld } from '../src/sim/physics';
 import { Pilot } from '../src/sim/pilot';
 import { Session } from '../src/sim/session';
 import { BUILD, COURSES, DAILY_SECTIONS } from '../src/world/catalog';
@@ -26,14 +29,29 @@ describe('new courses', () => {
 
 describe('after a fall', () => {
   // Checkpoints put you back standing still, so every section must be finishable from there. Where each script picks up:
-  const from = { course: ['main', 0, 8, 13], climb: ['climb', 0, 4, 8, 17], storm: ['storm', 1, 4, 13, 19], reverse: ['reverse', 0, 2, 13] } as const;
-  for (const [id, [route, ...starts]] of Object.entries(from) as [keyof typeof from, (typeof from)[keyof typeof from]][]) it(`${id} can be picked up from every checkpoint`, () => {
+  const route = { course: routes.main, climb: routes.climb, storm: routes.storm, reverse: routes.reverse, tutorial: routes.tutorial };
+  for (const [id, starts] of Object.entries(routes.pickUp) as [keyof typeof route, readonly number[]][]) it(`${id} can be picked up from every checkpoint`, () => {
     const sim = BUILD[id]().sim; expect(starts.length).toBe(sim.checkpoints.length - 1);
     starts.forEach((k, c) => {
-      const s = new Session(sim); s.practice = c; s.restart(); const p = new Pilot(s, routes[route].slice(k)); let fell = false;
+      const s = new Session(sim); s.practice = c; s.restart(); const p = new Pilot(s, route[id].slice(k)); let fell = false;
       while (!p.done && !s.sectionDone && !fell && s.time < 30) { p.step(); fell = s.events.some((e) => e.type === 'recover'); s.events.length = 0; }
       expect(s.sectionDone || s.finished, `${sim.checkpoints[c].name}\n${p.log.join('\n')}`).toBe(true); s.free();
     });
+  });
+});
+
+describe('medal ghosts', () => {
+  for (const c of COURSES) for (const medal of ['gold', 'silver', 'bronze'] as const) it(`${c.name}, ${medal}: earns its medal on the course as it is now`, async () => {
+    const run = (await decodeRun(MEDAL_GHOSTS[c.id][medal]))!, sim = BUILD[c.id]().sim, g = new GhostPlayer(run.ghost), phys = new PhysicsWorld(sim.colliders), end = sim.checkpoints.at(-1)!;
+    expect(run.level).toBe(c.id); expect(run.time).toBeLessThanOrEqual(c.medals[medal]); expect(run.time).toBeGreaterThan(c.medals[medal] - 1);
+    expect(g.at(0)!.pos.distanceTo(sim.checkpoints[0].spawn)).toBeLessThan(2); expect(g.at((g.frames - 2) / GHOST_HZ)!.pos.distanceTo(end.pos)).toBeLessThan(end.radius + 5);
+    // If somebody moves a wall or a deck, the ghost would fly through it or stand on nothing.
+    let through = 0, onAir = 0, ground = 0;
+    for (let t = 0.2; t < run.time - 0.4; t += 0.1) {
+      const a = g.at(t)!, b = g.at(t + 0.1)!; if (a.pos.distanceTo(b.pos) < 7 && phys.segment(a.pos, b.pos)) through++;
+      if (a.flags & G.ground && b.flags & G.ground) { ground++; if (!phys.segment(a.pos, a.pos.clone().setY(a.pos.y - 2.2), true)) onAir++; }
+    }
+    phys.free(); expect(through).toBeLessThan(3); expect(onAir / ground).toBeLessThan(0.08);
   });
 });
 

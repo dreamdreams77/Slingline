@@ -5,7 +5,7 @@ import { spires } from './course';
 
 const F = new Vector3(0, 0, -1), v = (x: number, y: number, f: number) => new Vector3(x, y, -f);
 
-/** FIRST LINE: six rooms, one idea each. The gap is the lesson; the caption only names the button. */
+/** FIRST LINE: nine rooms, one idea each. The gap is the lesson; the caption only names the button. */
 export function buildTutorial(): BuiltLevel {
   const k = new Kit();
   const cp = (name: string, x: number, y: number, f: number, r: number, yaw: number, dir = F) => k.checkpoint({ name, pos: P(x, y + 6, f), dir, radius: 45, spawn: P(x, y + 0.95, f + r), yaw, killY: y - 26 });
@@ -53,14 +53,35 @@ export function buildTutorial(): BuiltLevel {
   k.lessons.push({ pos: P(48, 4, 290), radius: 22, keys: 'In the air, **Shift** dives for speed and **right mouse** opens the air-brake', touch: 'In the air, hold **Dive** for speed and **Brake** to float down' });
   k.wind(P(48, -8, 313), P(48, -19, 364), 8, 38, 70);
   k.gate(P(48, -11.5, 342), v(0, -0.3, 1), 5, 2);
-  k.deck(P(48, -27, 406), 18, { hue: 'coral' });
-  k.ring(P(48, -15, 394), v(0, 0, 1), 15, 3.6, C.orange, false);
-  k.checkpoint({ name: 'Done', pos: P(48, -17, 394), dir: F, radius: 60, spawn: P(48, -26, 400), yaw: 0, killY: -57 });
+  k.deck(P(48, -36, 406), 18, { hue: 'coral' });
+  k.wind(P(48, -66, 374), P(48, -35, 389), 8, 22, 75); // under the front edge, for anyone who dives too long
+  k.ring(P(48, -24, 394), v(0, 0, 1), 15, 3.6, C.orange, false);
+
+  k.zone('t6');
+  k.checkpoint({ name: 'Draw', pos: P(48, -26, 394), dir: F, radius: 60, spawn: P(48, -35.05, 412), yaw: 0, killY: -48 });
+  k.arch(P(48, 6, 440), 22, F, { w: 5, h: 3.6, hue: C.teal }); k.anchor('d1', P(48, -3, 440), P(48, 4.4, 440));
+  k.lessons.push({ pos: P(48, -36, 408), radius: 19, keys: 'Hold **left mouse** on the socket, **back away with S** to draw the line, then **let go**', touch: 'Hold **Line** on the socket, **pull the stick back** to draw it, then **let go**' });
+  k.deck(P(48, -30, 466), 13, { hue: 'teal' });
+
+  k.zone('t7');
+  cp('Leap', 48, -30, 459, 4, 0);
+  k.arch(P(48, 9, 503), 22, F, { w: 5, h: 3.6, hue: C.orange }); k.anchor('e1', P(48, -2, 503), P(48, 7.4, 503));
+  k.lessons.push({ pos: P(48, -30, 470), radius: 16, keys: 'Swing, and press **Space** as you rise: the pull goes into **height**', touch: 'Swing, and press **Jump** as you rise: the pull goes into **height**' });
+  k.deck(P(48, -23, 533), 12, { hue: 'coral' });
+  k.wind(P(48, -69, 503), P(48, -45, 512), 7, 20, 60);
+
+  k.zone('t8');
+  cp('Run the wall', 48, -23, 526, 4, 0);
+  k.lessons.push({ pos: P(48, -23, 537), radius: 15, keys: 'Jump at the wall and keep moving: you **run along it**. **Space** kicks off', touch: 'Jump at the wall and keep moving: you **run along it**. **Jump** kicks off' });
+  k.runWall([P(57, -18, 548), P(57.5, -17, 562), P(57, -17, 576), P(55.5, -18, 588)], 15, C.teal, 20);
+  k.deck(P(44, -33, 614), 18, { hue: 'coral' });
+  k.ring(P(44, -21, 602), v(0, 0, 1), 15, 3.6, C.orange, false);
+  k.checkpoint({ name: 'Done', pos: P(44, -23, 602), dir: F, radius: 60, spawn: P(44, -32.05, 608), yaw: 0, killY: -63 });
 
   k.island(P(-32, -14, 40), 14, 31, { trees: 7, fall: 3.2 }); k.island(P(36, -16, 134), 15, 32, { trees: 8, fall: 0.3 });
   k.island(P(-36, -10, 214), 15, 33, { trees: 7, fall: 2.8 }); k.island(P(88, -18, 344), 14, 34, { trees: 6 });
-  k.zone('far'); k.citadel(P(-160, -5, 274), 1.6, 35); k.citadel(P(40, 0, 654), 2.2, 36); k.citadel(P(190, -10, 194), 1.4, 37);
-  spires(k, 61, -40, 560);
+  k.zone('far'); k.citadel(P(-160, -5, 274), 1.6, 35); k.citadel(P(30, 0, 880), 2.2, 36); k.island(P(4, -34, 500), 15, 38, { trees: 7, fall: 3.1 }); k.island(P(96, -20, 590), 15, 39, { trees: 6, fall: 0.2 }); k.citadel(P(190, -10, 194), 1.4, 37);
+  spires(k, 61, -40, 760);
   return { sim: k.finishLevel('tutorial', 'First Line', true), kit: k };
 }
 

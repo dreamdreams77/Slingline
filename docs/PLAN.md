@@ -56,3 +56,11 @@ The date seeds four pieces from seven kinds, joined by safe decks. Medals follow
 ## Shared runs
 
 Position is kept 15 times a second to 1/16 m, stored as changes in speed, compressed, and placed after the `#` of the link, which browsers do not send to the host. About 1,000 characters for 30 seconds. Codes come from strangers, so sizes and ranges are checked before anything is used. A code is a claim, not proof: nothing stops somebody writing a false one.
+
+## Medal ghosts
+
+Each is a real run in the simulation, recorded by `tools/ghosts.mjs` and stored as an ordinary shared-run code. Slower medals are not slowed-down fast runs: the athlete rests on decks and sometimes falls and goes again from the checkpoint. That keeps the ghost's line on sockets that are really there, and gives a bronze rival you can pass. Tests check that every ghost still earns its medal and does not pass through walls or stand on air, so a changed course cannot keep a stale one.
+
+## Hosted copy
+
+`play/` holds a service worker that stores exactly the files of that build. The page itself is fetched from the network when there is one, so an update is never a visit late. The single-file build has none of this.

@@ -12,7 +12,7 @@ npm run build:single   # one self-contained HTML file in dist-single/
 npm test               # physics, every course route, the tutorial, control mashing
 ```
 
-**Modes.** *First Line* teaches each move in a short room. *Coral Meridian* is the timed course: three sections, several lines through it, medals at 38 / 52 / 78 s, and your best run as a ghost. *The Yard* is untimed practice.
+**Modes.** *First Line* teaches each move in a short room. *Coral Meridian* is the timed course: three sections, several lines through it, medals at 38 / 52 / 78 s, and your best run as a ghost. *The Yard* is untimed practice...
 
 | | Keyboard and mouse | Touch (landscape is best) |
 |---|---|---|
